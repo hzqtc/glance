@@ -1329,54 +1329,37 @@ export function WorldDashboard(props: WorldDashboardProps) {
                 <stop offset="100%" stop-color="#818cf8" stop-opacity="0.2" />
               </linearGradient>
 
-              <linearGradient id="world-aurora-outer-grad" x1="0" y1="0" x2="0" y2="1">
+              <filter
+                id="world-aurora-blur"
+                x="0"
+                y="0"
+                width={MAP_W}
+                height={MAP_H}
+                filterUnits="userSpaceOnUse"
+              >
+                <feGaussianBlur stdDeviation="6.5" />
+              </filter>
+
+              <linearGradient id="world-aurora-grad" x1="0" y1="0" x2="1" y2="0.4">
                 <stop
                   offset="0%"
+                  stop-color={auroraOval ? auroraOval.coreBot : '#0f766e'}
+                  stop-opacity="0.7"
+                />
+                <stop
+                  offset="35%"
+                  stop-color={auroraOval ? auroraOval.coreMid : '#2dd4bf'}
+                  stop-opacity="0.95"
+                />
+                <stop
+                  offset="70%"
                   stop-color={auroraOval ? auroraOval.coreTop : '#5eead4'}
-                  stop-opacity="0"
-                />
-                <stop
-                  offset="34%"
-                  stop-color={auroraOval ? auroraOval.coreTop : '#34d399'}
-                  stop-opacity="0.32"
-                />
-                <stop
-                  offset="62%"
-                  stop-color={auroraOval ? auroraOval.outerFill : '#0d9488'}
-                  stop-opacity="0.44"
+                  stop-opacity="0.95"
                 />
                 <stop
                   offset="100%"
                   stop-color={auroraOval ? auroraOval.coreBot : '#0f766e'}
-                  stop-opacity="0"
-                />
-              </linearGradient>
-
-              <linearGradient id="world-aurora-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="0%"
-                  stop-color={auroraOval ? auroraOval.coreTop : '#5eead4'}
-                  stop-opacity="0"
-                />
-                <stop
-                  offset="28%"
-                  stop-color={auroraOval ? auroraOval.coreTop : '#34d399'}
-                  stop-opacity="0.44"
-                />
-                <stop
-                  offset="56%"
-                  stop-color={auroraOval ? auroraOval.coreMid : '#10b981'}
-                  stop-opacity="0.68"
-                />
-                <stop
-                  offset="84%"
-                  stop-color={auroraOval ? auroraOval.coreBot : '#059669'}
-                  stop-opacity="0.26"
-                />
-                <stop
-                  offset="100%"
-                  stop-color={auroraOval ? auroraOval.coreBot : '#059669'}
-                  stop-opacity="0"
+                  stop-opacity="0.7"
                 />
               </linearGradient>
 
@@ -1443,34 +1426,36 @@ export function WorldDashboard(props: WorldDashboardProps) {
                     setSelectedAuroraPt({ x: MAP_W / 2, y: 52 });
                   }}
                 >
-                  {auroraOval.northOuter ? (
-                    <path
-                      d={auroraOval.northOuter}
-                      fill="url(#world-aurora-outer-grad)"
-                      opacity={auroraOval.outerOpacity.toFixed(2)}
-                    />
-                  ) : null}
-                  {auroraOval.northCore ? (
-                    <path
-                      d={auroraOval.northCore}
-                      fill="url(#world-aurora-grad)"
-                      opacity={auroraOval.coreOpacity.toFixed(2)}
-                    />
-                  ) : null}
-                  {auroraOval.southOuter ? (
-                    <path
-                      d={auroraOval.southOuter}
-                      fill="url(#world-aurora-outer-grad)"
-                      opacity={auroraOval.outerOpacity.toFixed(2)}
-                    />
-                  ) : null}
-                  {auroraOval.southCore ? (
-                    <path
-                      d={auroraOval.southCore}
-                      fill="url(#world-aurora-grad)"
-                      opacity={auroraOval.coreOpacity.toFixed(2)}
-                    />
-                  ) : null}
+                  <g filter="url(#world-aurora-blur)">
+                    {auroraOval.northOuter ? (
+                      <path
+                        d={auroraOval.northOuter}
+                        fill="url(#world-aurora-grad)"
+                        opacity={auroraOval.outerOpacity.toFixed(2)}
+                      />
+                    ) : null}
+                    {auroraOval.northCore ? (
+                      <path
+                        d={auroraOval.northCore}
+                        fill="url(#world-aurora-grad)"
+                        opacity={auroraOval.coreOpacity.toFixed(2)}
+                      />
+                    ) : null}
+                    {auroraOval.southOuter ? (
+                      <path
+                        d={auroraOval.southOuter}
+                        fill="url(#world-aurora-grad)"
+                        opacity={auroraOval.outerOpacity.toFixed(2)}
+                      />
+                    ) : null}
+                    {auroraOval.southCore ? (
+                      <path
+                        d={auroraOval.southCore}
+                        fill="url(#world-aurora-grad)"
+                        opacity={auroraOval.coreOpacity.toFixed(2)}
+                      />
+                    ) : null}
+                  </g>
                 </g>
               ) : null}
 

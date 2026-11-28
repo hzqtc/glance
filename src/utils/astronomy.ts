@@ -821,8 +821,8 @@ export function buildAuroraOvalPaths(
     coreBot = '#0f766e';
   }
 
-  var outerOpacity = 0.22 + norm * 0.36;
-  var coreOpacity = 0.28 + norm * 0.48;
+  var outerOpacity = 0.16 + norm * 0.28;
+  var coreOpacity = 0.24 + norm * 0.44;
   var nightOuterColat = 15.2 + 2.25 * clampedKp + 4.4 + (1.5 + 0.62 * clampedKp);
   var equatorwardLat = Math.max(30, Math.min(75, Math.round(90 - nightOuterColat)));
 
