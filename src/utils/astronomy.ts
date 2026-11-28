@@ -736,7 +736,7 @@ function buildAuroraBandPolygon(
     // Nightside expansion factor: 0 at solar noon, 1 at solar midnight
     var nightFactor = 0.5 * (1 - Math.cos((lon - sunLon) * DEG2RAD));
     var centerColat = 15.2 + 2.25 * clampedKp + 4.4 * nightFactor;
-    var halfWidth = (1.8 + 0.78 * clampedKp) * widthScale;
+    var halfWidth = (1.5 + 0.62 * clampedKp) * widthScale;
 
     var innerColat = Math.max(9.5, centerColat - halfWidth);
     var outerColat = Math.min(56, centerColat + halfWidth);
@@ -821,16 +821,16 @@ export function buildAuroraOvalPaths(
     coreBot = '#0f766e';
   }
 
-  var outerOpacity = 0.14 + norm * 0.28;
-  var coreOpacity = 0.30 + norm * 0.58;
-  var nightOuterColat = 15.2 + 2.25 * clampedKp + 4.4 + (1.8 + 0.78 * clampedKp);
+  var outerOpacity = 0.22 + norm * 0.36;
+  var coreOpacity = 0.28 + norm * 0.48;
+  var nightOuterColat = 15.2 + 2.25 * clampedKp + 4.4 + (1.5 + 0.62 * clampedKp);
   var equatorwardLat = Math.max(30, Math.min(75, Math.round(90 - nightOuterColat)));
 
   return {
-    northOuter: buildAuroraBandPolygon(80.8, -72.8, clampedKp, sunLon, 1.48, mapW, mapH, centerLon),
-    northCore: buildAuroraBandPolygon(80.8, -72.8, clampedKp, sunLon, 0.74, mapW, mapH, centerLon),
-    southOuter: buildAuroraBandPolygon(-80.8, 107.2, clampedKp, sunLon, 1.48, mapW, mapH, centerLon),
-    southCore: buildAuroraBandPolygon(-80.8, 107.2, clampedKp, sunLon, 0.74, mapW, mapH, centerLon),
+    northOuter: buildAuroraBandPolygon(80.8, -72.8, clampedKp, sunLon, 1.55, mapW, mapH, centerLon),
+    northCore: buildAuroraBandPolygon(80.8, -72.8, clampedKp, sunLon, 0.78, mapW, mapH, centerLon),
+    southOuter: buildAuroraBandPolygon(-80.8, 107.2, clampedKp, sunLon, 1.55, mapW, mapH, centerLon),
+    southCore: buildAuroraBandPolygon(-80.8, 107.2, clampedKp, sunLon, 0.78, mapW, mapH, centerLon),
     outerFill: outerFill,
     coreTop: coreTop,
     coreMid: coreMid,
