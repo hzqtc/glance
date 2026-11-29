@@ -707,6 +707,78 @@
   color: var(--text-muted);
 }
 
+.cal-upnext-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background-color: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.cal-upnext-soon {
+  background-color: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.36);
+}
+
+.cal-upnext-now {
+  background-color: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.cal-upnext-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.cal-upnext-soon .cal-upnext-dot {
+  background-color: #fbbf24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
+}
+
+.cal-upnext-now .cal-upnext-dot {
+  background-color: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+}
+
+.cal-upnext-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: #bae6fd;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.cal-upnext-soon .cal-upnext-badge {
+  color: #fde68a;
+}
+
+.cal-upnext-now .cal-upnext-badge {
+  color: #a7f3d0;
+}
+
+.cal-upnext-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .cal-day-list {
   flex: 1;
   min-height: 0;

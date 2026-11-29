@@ -825,6 +825,41 @@ export function CalendarDashboard(props: CalendarDashboardProps) {
     }
   }
 
+  // Live countdown for the current or next upcoming timed event today
+  var upNextInfo: {
+    event: CalendarEvent;
+    isNow: boolean;
+    isSoon: boolean;
+    badge: string;
+  } | null = null;
+  if (selectedDateKey === today.dateKey && selTimed.length > 0) {
+    for (var un = 0; un < selTimed.length; un++) {
+      var evCand = selTimed[un];
+      if (props.nowMs < evCand.endMs) {
+        var inProgress = props.nowMs >= evCand.startMs;
+        var diffMin = Math.max(
+          1,
+          Math.ceil(((inProgress ? evCand.endMs : evCand.startMs) - props.nowMs) / 60000)
+        );
+        var dH = Math.floor(diffMin / 60);
+        var dM = diffMin % 60;
+        var durLabel =
+          dH > 0
+            ? dM > 0
+              ? String(dH) + 'h ' + String(dM) + 'm'
+              : String(dH) + 'h'
+            : String(diffMin) + 'm';
+        upNextInfo = {
+          event: evCand,
+          isNow: inProgress,
+          isSoon: !inProgress && diffMin <= 30,
+          badge: inProgress ? durLabel + ' left' : 'In ' + durLabel,
+        };
+        break;
+      }
+    }
+  }
+
   var calendars = data && data.calendars ? data.calendars : [];
   var isConfigured = data ? data.configured : true;
   var multiCal = calendars.length > 1;
@@ -1158,6 +1193,22 @@ export function CalendarDashboard(props: CalendarDashboardProps) {
                   </span>
                 </div>
               </div>
+
+              {upNextInfo ? (
+                <div
+                  class={
+                    upNextInfo.isNow
+                      ? 'cal-upnext-bar cal-upnext-now'
+                      : upNextInfo.isSoon
+                        ? 'cal-upnext-bar cal-upnext-soon'
+                        : 'cal-upnext-bar'
+                  }
+                >
+                  <span class="cal-upnext-dot" aria-hidden="true" />
+                  <span class="cal-upnext-badge">{upNextInfo.badge}</span>
+                  <span class="cal-upnext-title">{upNextInfo.event.title}</span>
+                </div>
+              ) : null}
 
               <div class="cal-day-list">
                 {selAllDay.length > 0 ? (
