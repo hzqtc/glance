@@ -432,7 +432,7 @@ export function formatEventTimeRange(ev: CalendarEvent, timeFormat: TimeFormat):
   return start + ' – ' + end;
 }
 
-function diffDateKeys(fromKey: string, toKey: string): number {
+export function diffDateKeys(fromKey: string, toKey: string): number {
   var a = parseDateKey(fromKey);
   var b = parseDateKey(toKey);
   return Math.round(

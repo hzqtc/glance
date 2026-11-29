@@ -64,6 +64,11 @@ type PhotosConfig struct {
 	HolidayThemes        map[string]HolidayThemeConfig `json:"holidayThemes,omitempty"`
 }
 
+type CalendarConfig struct {
+	TripCountdownDays    int `json:"tripCountdownDays"`
+	HolidayCountdownDays int `json:"holidayCountdownDays"`
+}
+
 type FXPairConfig struct {
 	Symbol string `json:"symbol"`
 	Base   string `json:"base"`
@@ -106,6 +111,7 @@ type DashboardConfig struct {
 	Ambient          AmbientConfig   `json:"ambient"`
 	Refresh          RefreshConfig   `json:"refresh"`
 	Carousel         CarouselConfig  `json:"carousel"`
+	Calendar         CalendarConfig  `json:"calendar"`
 	Photos           PhotosConfig    `json:"photos"`
 	World            WorldConfig     `json:"world"`
 	Cities           []CityConfig    `json:"cities"`
@@ -198,6 +204,12 @@ func ParseAndNormalizeConfig(raw []byte) (DashboardConfig, error) {
 	}
 	if cfg.NightMode.DimOpacity <= 0 || cfg.NightMode.DimOpacity > 0.9 {
 		cfg.NightMode.DimOpacity = 0.55
+	}
+	if cfg.Calendar.TripCountdownDays <= 0 {
+		cfg.Calendar.TripCountdownDays = 90
+	}
+	if cfg.Calendar.HolidayCountdownDays <= 0 {
+		cfg.Calendar.HolidayCountdownDays = 28
 	}
 	if strings.TrimSpace(cfg.Stocks.DefaultRange) == "" {
 		cfg.Stocks.DefaultRange = "1d"

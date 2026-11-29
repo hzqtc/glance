@@ -47,6 +47,11 @@ export interface PhotosConfig {
   holidayThemes?: { [id: string]: HolidayThemeConfig };
 }
 
+export interface CalendarConfig {
+  tripCountdownDays?: number;
+  holidayCountdownDays?: number;
+}
+
 export interface FXPairConfig {
   symbol: string;
   base: string;
@@ -87,6 +92,7 @@ export interface DashboardConfig {
   ambient?: AmbientConfig;
   refresh: RefreshConfig;
   carousel?: CarouselConfig;
+  calendar?: CalendarConfig;
   photos?: PhotosConfig;
   world?: WorldConfig;
   cities: CityConfig[];

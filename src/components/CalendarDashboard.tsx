@@ -4,6 +4,7 @@ import type { CalendarEvent, CalendarResponse, CalendarTrip, TimeFormat } from '
 import {
   WEEKDAYS_MON_START,
   buildMonthGridMonday,
+  diffDateKeys,
   formatEventTimeRange,
   formatRelativeDayLabel,
   formatTripCountdown,
@@ -182,6 +183,8 @@ interface CalendarDashboardProps {
   preload?: boolean;
   nowMs: number;
   timeFormat: TimeFormat;
+  tripCountdownDays?: number;
+  holidayCountdownDays?: number;
   idleResetSeconds?: number;
   activityTick?: number;
   isRefreshing: boolean;
@@ -869,7 +872,16 @@ export function CalendarDashboard(props: CalendarDashboardProps) {
   var isConfigured = data ? data.configured : true;
   var multiCal = calendars.length > 1;
 
-  // Pick the earliest visible upcoming (or ongoing) trip from the 365-day scan
+  var tripMaxDays =
+    typeof props.tripCountdownDays === 'number' && props.tripCountdownDays > 0
+      ? props.tripCountdownDays
+      : 90;
+  var holidayMaxDays =
+    typeof props.holidayCountdownDays === 'number' && props.holidayCountdownDays > 0
+      ? props.holidayCountdownDays
+      : 28;
+
+  // Pick the earliest visible upcoming (or ongoing) trip within tripMaxDays
   var nextTrip: CalendarTrip | null = null;
   var upcomingTrips = data && data.upcomingTrips ? data.upcomingTrips : [];
   for (var tIdx = 0; tIdx < upcomingTrips.length; tIdx++) {
@@ -880,13 +892,16 @@ export function CalendarDashboard(props: CalendarDashboardProps) {
     if (cand.endDate < today.dateKey) {
       continue;
     }
+    if (diffDateKeys(today.dateKey, cand.startDate) > tripMaxDays) {
+      continue;
+    }
     nextTrip = cand;
     break;
   }
   var nextTripInfo = nextTrip ? formatTripCountdown(nextTrip, today.dateKey) : null;
 
-  // Fallback to next upcoming US federal holiday within 28 days when no trip is scheduled (trip takes priority)
-  var nextHoliday = !nextTrip ? getNextUpcomingHoliday(today.dateKey, 28) : null;
+  // Fallback to next upcoming US federal holiday within holidayMaxDays when no trip is scheduled (trip takes priority)
+  var nextHoliday = !nextTrip ? getNextUpcomingHoliday(today.dateKey, holidayMaxDays) : null;
   var nextHolidayInfo = nextHoliday
     ? formatTripCountdown(
         {

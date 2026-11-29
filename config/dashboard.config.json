@@ -33,6 +33,10 @@
       { "slide": "news", "seconds": 30 }
     ]
   },
+  "calendar": {
+    "tripCountdownDays": 90,
+    "holidayCountdownDays": 28
+  },
   "photos": {
     "slideIntervalSeconds": 15,
     "holidayThemes": {

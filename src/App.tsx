@@ -1415,6 +1415,16 @@ function DashboardShell(props: DashboardShellProps) {
             preload={preloadReady && !ambientVisible}
             nowMs={nowMs}
             timeFormat={timeFormat}
+            tripCountdownDays={
+              data && data.config && data.config.calendar
+                ? data.config.calendar.tripCountdownDays
+                : undefined
+            }
+            holidayCountdownDays={
+              data && data.config && data.config.calendar
+                ? data.config.calendar.holidayCountdownDays
+                : undefined
+            }
             idleResetSeconds={idleResetSec}
             activityTick={activityTick}
             isRefreshing={isRefreshing}
