@@ -824,8 +824,11 @@ export function buildAuroraOvalPaths(
     coreBot = '#0f766e';
   }
 
-  var outerOpacity = 0.16 + norm * 0.28;
-  var coreOpacity = 0.24 + norm * 0.44;
+  // Non-linear intensity curve so quiet/unsettled Kp (0-3) stays subtle,
+  // active/storm Kp (4.5+) reaches vivid prominence, and major storms (7+) glow strongly.
+  var intensity = Math.pow(norm, 1.65);
+  var outerOpacity = Math.min(0.54, 0.03 + intensity * 0.66);
+  var coreOpacity = Math.min(0.82, 0.05 + intensity * 1.0);
   var nightOuterColat = 15.2 + 2.25 * clampedKp + 4.4 + (1.5 + 0.62 * clampedKp);
   var equatorwardLat = Math.max(30, Math.min(75, Math.round(90 - nightOuterColat)));
 
