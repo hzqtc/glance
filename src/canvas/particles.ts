@@ -68,6 +68,21 @@ interface FogBand {
   alpha: number;
 }
 
+interface LightningPoint {
+  x: number;
+  y: number;
+}
+
+interface LightningBolt {
+  originX: number;
+  originY: number;
+  main: LightningPoint[];
+  branches: LightningPoint[][];
+  age: number;
+  duration: number;
+  peakAlpha: number;
+}
+
 export interface ParticleScene {
   stars: Star[];
   shootingStar: ShootingStar;
@@ -77,6 +92,7 @@ export interface ParticleScene {
   fogBands: FogBand[];
   flashAlpha: number;
   nextFlashIn: number;
+  bolt: LightningBolt | null;
   rand: () => number;
   cloudSprite: HTMLCanvasElement | null;
   cloudTintKey: string;
@@ -243,7 +259,8 @@ export function createParticleScene(): ParticleScene {
     drops: drops,
     fogBands: fogBands,
     flashAlpha: 0,
-    nextFlashIn: 7 + rand() * 9,
+    nextFlashIn: 1.4 + rand() * 1.6,
+    bolt: null,
     rand: rand,
     cloudSprite: null,
     cloudTintKey: '',
@@ -621,18 +638,88 @@ export function renderAtmosphereFrame(
       ctx.stroke();
     }
 
-    // Periodic soft sheet lightning for thunderstorms (disabled during quiet hours)
+    // Forked lightning bolts + localized cloud bloom + subtle sheet flash (disabled during quiet hours)
     if (weatherKind === 'storm' && !isNightQuiet) {
       scene.nextFlashIn -= dt;
       if (scene.nextFlashIn <= 0) {
-        scene.flashAlpha = 0.28;
-        scene.nextFlashIn = 6 + scene.rand() * 10;
+        scene.bolt = spawnLightningBolt(scene.rand);
+        scene.nextFlashIn = 3.5 + scene.rand() * 5.5;
       }
-      if (scene.flashAlpha > 0.005) {
-        ctx.fillStyle = 'rgba(225,238,255,' + scene.flashAlpha.toFixed(3) + ')';
-        ctx.fillRect(0, 0, width, height);
-        scene.flashAlpha *= Math.pow(0.03, dt);
+      if (scene.bolt) {
+        var bolt = scene.bolt;
+        bolt.age += dt;
+        if (bolt.age >= bolt.duration) {
+          scene.bolt = null;
+          scene.flashAlpha = 0;
+        } else {
+          var t = bolt.age / bolt.duration;
+          // Realistic double-flicker return-stroke envelope
+          var flicker: number;
+          if (t < 0.14) {
+            flicker = 1.0;
+          } else if (t < 0.28) {
+            flicker = 0.22;
+          } else if (t < 0.44) {
+            flicker = 0.88;
+          } else {
+            var fade = (t - 0.44) / 0.56;
+            flicker = 0.88 * (1 - fade) * (1 - fade);
+          }
+          var intensity = flicker * bolt.peakAlpha;
+          scene.flashAlpha = intensity * 0.18;
+
+          // 1) Subtle ambient sheet flash across the storm sky
+          if (scene.flashAlpha > 0.005) {
+            ctx.fillStyle = 'rgba(214,230,255,' + scene.flashAlpha.toFixed(3) + ')';
+            ctx.fillRect(0, 0, width, height);
+          }
+
+          // 2) Localized cloud-deck illumination bloom at the bolt origin
+          var ox = bolt.originX * width;
+          var oy = bolt.originY * height;
+          var bloomR = Math.max(width, height) * 0.34;
+          var bloom = ctx.createRadialGradient(ox, oy, 0, ox, oy, bloomR);
+          bloom.addColorStop(0, 'rgba(224,238,255,' + (intensity * 0.42).toFixed(3) + ')');
+          bloom.addColorStop(0.35, 'rgba(147,197,253,' + (intensity * 0.18).toFixed(3) + ')');
+          bloom.addColorStop(1, 'rgba(147,197,253,0)');
+          ctx.fillStyle = bloom;
+          ctx.fillRect(0, 0, width, height);
+
+          // 3) 3-pass glowing forked lightning channel (fast on iPad mini 2, zero shadowBlur)
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          drawLightningPaths(
+            ctx,
+            bolt,
+            width,
+            height,
+            9.5,
+            'rgba(147,197,253,' + (intensity * 0.24).toFixed(3) + ')',
+            0.6
+          );
+          drawLightningPaths(
+            ctx,
+            bolt,
+            width,
+            height,
+            3.8,
+            'rgba(191,219,254,' + (intensity * 0.58).toFixed(3) + ')',
+            0.65
+          );
+          drawLightningPaths(
+            ctx,
+            bolt,
+            width,
+            height,
+            1.45,
+            'rgba(255,255,255,' + (intensity * 0.96).toFixed(3) + ')',
+            0.7
+          );
+        }
       }
+    } else if (scene.bolt) {
+      scene.bolt = null;
+      scene.flashAlpha = 0;
     }
   } else if (weatherKind === 'snow') {
     var snowSprite = getSnowSprite(scene);
@@ -665,5 +752,85 @@ export function renderAtmosphereFrame(
     scrim.addColorStop(1, 'rgba(6,11,22,' + scrimAlpha.toFixed(3) + ')');
     ctx.fillStyle = scrim;
     ctx.fillRect(0, 0, width, height);
+  }
+}
+
+function spawnLightningBolt(rand: () => number): LightningBolt {
+  var originX = 0.14 + rand() * 0.72;
+  var originY = 0.02 + rand() * 0.07;
+  var endY = 0.46 + rand() * 0.26;
+  var segs = 10 + Math.floor(rand() * 5);
+  var main: LightningPoint[] = [{ x: originX, y: originY }];
+  var branches: LightningPoint[][] = [];
+
+  var cx = originX;
+  var cy = originY;
+  var stepY = (endY - originY) / segs;
+
+  for (var i = 1; i <= segs; i++) {
+    cx += (rand() - 0.5) * 0.055;
+    if (cx < 0.05) cx = 0.05;
+    if (cx > 0.95) cx = 0.95;
+    cy = originY + stepY * i + (rand() - 0.5) * stepY * 0.3;
+    main.push({ x: cx, y: cy });
+
+    // Spawn 1-2 realistic side forks off upper/middle segments
+    if (branches.length < 2 && i >= 2 && i <= segs - 3 && rand() < 0.38) {
+      var dir = rand() < 0.5 ? -1 : 1;
+      var bSegs = 3 + Math.floor(rand() * 3);
+      var bx = cx;
+      var by = cy;
+      var branch: LightningPoint[] = [{ x: bx, y: by }];
+      for (var b = 1; b <= bSegs; b++) {
+        bx += dir * (0.014 + rand() * 0.026);
+        by += stepY * (0.65 + rand() * 0.45);
+        branch.push({ x: bx, y: by });
+      }
+      branches.push(branch);
+    }
+  }
+
+  return {
+    originX: originX,
+    originY: originY,
+    main: main,
+    branches: branches,
+    age: 0,
+    duration: 0.46 + rand() * 0.18,
+    peakAlpha: 0.8 + rand() * 0.2,
+  };
+}
+
+function drawLightningPaths(
+  ctx: CanvasRenderingContext2D,
+  bolt: LightningBolt,
+  width: number,
+  height: number,
+  lineWidth: number,
+  strokeStyle: string,
+  branchScale: number
+): void {
+  ctx.strokeStyle = strokeStyle;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  for (var i = 0; i < bolt.main.length; i++) {
+    var pt = bolt.main[i];
+    if (i === 0) ctx.moveTo(pt.x * width, pt.y * height);
+    else ctx.lineTo(pt.x * width, pt.y * height);
+  }
+  ctx.stroke();
+
+  if (bolt.branches.length > 0) {
+    ctx.lineWidth = lineWidth * branchScale;
+    ctx.beginPath();
+    for (var b = 0; b < bolt.branches.length; b++) {
+      var br = bolt.branches[b];
+      for (var j = 0; j < br.length; j++) {
+        var bp = br[j];
+        if (j === 0) ctx.moveTo(bp.x * width, bp.y * height);
+        else ctx.lineTo(bp.x * width, bp.y * height);
+      }
+    }
+    ctx.stroke();
   }
 }
