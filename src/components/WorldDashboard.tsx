@@ -1232,8 +1232,10 @@ export function WorldDashboard(props: WorldDashboardProps) {
                   class="ctrl-svg"
                   aria-hidden="true"
                 >
-                  <path d="M4 20h16l-5-11h-6L4 20z" />
-                  <path d="M10.5 6.5c0-1.5 1-2.5 1.5-3.5.5 1 1.5 2 1.5 3.5" />
+                  <path d="M3 20h18l-5.5-9h-7L3 20z" />
+                  <path d="M12 11V4" />
+                  <path d="M10 11c-1-3.5-3-5-5-4.5" />
+                  <path d="M14 11c1-3.5 3-5 5-4.5" />
                 </svg>
               </button>
               <button
@@ -1695,15 +1697,40 @@ export function WorldDashboard(props: WorldDashboardProps) {
                           stroke={isSelV ? '#f87171' : 'none'}
                           stroke-width="1.2"
                         />
-                        {/* Miniature volcano cone + glowing crater */}
+                        {/* Compact erupting volcano: dark stratovolcano cone + lava rim + fountain arcs */}
                         <path
-                          d="M -3.8 3.2 L -1.2 -2.6 L 1.2 -2.6 L 3.8 3.2 Z"
-                          fill="#ef4444"
+                          d="M -4.6 3.6 Q -2.1 1.2 -1.3 -1.2 L 1.3 -1.2 Q 2.1 1.2 4.6 3.6 Z"
+                          fill="#475569"
                           stroke="#091326"
-                          stroke-width="0.8"
+                          stroke-width="0.85"
                           stroke-linejoin="round"
                         />
-                        <circle cx="0" cy="-2.8" r="1.1" fill="#fde047" />
+                        <path
+                          d="M -1.3 -1.2 L 1.3 -1.2 L 0.9 0.5 L 0 -0.1 L -0.9 0.7 Z"
+                          fill="#ef4444"
+                        />
+                        <path
+                          d="M -0.4 -1.3 Q -2.0 -4.1 -3.3 -3.1"
+                          fill="none"
+                          stroke="#fb923c"
+                          stroke-width="1.05"
+                          stroke-linecap="round"
+                        />
+                        <path
+                          d="M 0.4 -1.3 Q 2.0 -4.1 3.3 -3.1"
+                          fill="none"
+                          stroke="#fb923c"
+                          stroke-width="1.05"
+                          stroke-linecap="round"
+                        />
+                        <path
+                          d="M 0 -1.3 L 0 -4.7"
+                          fill="none"
+                          stroke="#fde047"
+                          stroke-width="1.15"
+                          stroke-linecap="round"
+                        />
+                        <circle cx="0" cy="-1.3" r="1.0" fill="#fef08a" />
                         {isSelV ? (
                           <text
                             x={vPt.x > MAP_W - 105 ? '-10' : '10'}
