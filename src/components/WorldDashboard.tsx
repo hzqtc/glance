@@ -841,18 +841,17 @@ export function WorldDashboard(props: WorldDashboardProps) {
       mapCenterLon
     );
     var placeStr = selectedQuake.place || 'Earthquake';
-    if (placeStr.length > 34) {
-      placeStr = placeStr.slice(0, 33) + '…';
+    if (placeStr.length > 42) {
+      placeStr = placeStr.slice(0, 41) + '…';
     }
     activePopover = {
       x: selQuakePt.x,
       y: selQuakePt.y,
+      title: placeStr,
       lines: [
         'M' +
           selectedQuake.mag.toFixed(1) +
-          ' · ' +
-          placeStr +
-          ' · ' +
+          ' · Depth ' +
           String(Math.round(selectedQuake.depthKm)) +
           ' km · ' +
           formatTimeAgo(selectedQuake.timeMs, props.nowMs, true),
