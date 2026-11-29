@@ -16,6 +16,7 @@ import type {
 import { WORLD_BORDER_PATH, WORLD_LAND_PATH } from '../data/worldLand';
 import {
   MAP_CENTER_LON,
+  MAP_LAND_Y_SCALE,
   MAP_LEFT_LON,
   buildAuroraOvalPaths,
   buildGeoPolylineSegments,
@@ -276,25 +277,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
   });
   var issNowMs = _issNowState[0];
   var setIssNowMs = _issNowState[1];
-
-  var _wideMapState = useState<boolean>(function () {
-    if (typeof window === 'undefined') return false;
-    return window.innerWidth / Math.max(1, window.innerHeight - 180) > 2.02;
-  });
-  var isWideMap = _wideMapState[0];
-  var setIsWideMap = _wideMapState[1];
-
-  useEffect(function () {
-    function handleResize() {
-      setIsWideMap(window.innerWidth / Math.max(1, window.innerHeight - 180) > 2.02);
-    }
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('orientationchange', handleResize);
-    return function () {
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('orientationchange', handleResize);
-    };
-  }, []);
 
   var hasPreloadedRef = useRef<boolean>(false);
   var lastFetchMsRef = useRef<number>(0);
@@ -964,7 +946,13 @@ export function WorldDashboard(props: WorldDashboardProps) {
               return (
                 <g
                   key={'land-tile-' + String(tIdx)}
-                  transform={'translate(' + tx.toFixed(2) + ',0)'}
+                  transform={
+                    'translate(' +
+                    tx.toFixed(2) +
+                    ',0) scale(1,' +
+                    MAP_LAND_Y_SCALE.toFixed(6) +
+                    ')'
+                  }
                 >
                   <path
                     d={WORLD_LAND_PATH}
@@ -1283,7 +1271,7 @@ export function WorldDashboard(props: WorldDashboardProps) {
           <svg
             class="world-map-svg"
             viewBox={'0 0 ' + String(MAP_W) + ' ' + String(MAP_H)}
-            preserveAspectRatio={isWideMap ? 'xMidYMid slice' : 'xMidYMid meet'}
+            preserveAspectRatio="xMidYMid meet"
             onClick={function (e) {
               var tgt = e.target as Element | null;
               if (tgt && tgt.tagName && tgt.tagName.toLowerCase() === 'svg') {
@@ -1407,9 +1395,7 @@ export function WorldDashboard(props: WorldDashboardProps) {
                     if (svgEl) {
                       var rect = svgEl.getBoundingClientRect();
                       if (rect.width > 0 && rect.height > 0) {
-                        var scale = isWideMap
-                          ? Math.max(rect.width / MAP_W, rect.height / MAP_H)
-                          : Math.min(rect.width / MAP_W, rect.height / MAP_H);
+                        var scale = Math.min(rect.width / MAP_W, rect.height / MAP_H);
                         var renderedW = MAP_W * scale;
                         var renderedH = MAP_H * scale;
                         var offX = rect.left + (rect.width - renderedW) / 2;
@@ -2059,7 +2045,7 @@ export function WorldDashboard(props: WorldDashboardProps) {
                   var subLine =
                     pin.timeLabel +
                     (pin.tempLabel ? ' · ' + pin.tempLabel : '') +
-                    (pin.arc && !isSel ? ' · ' + pin.arc.flightLabel : '');
+                    (showArcs && pin.arc && !isSel ? ' · ' + pin.arc.flightLabel : '');
 
                   return (
                     <g
