@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type {
+  CityWeather,
   HolidayThemeConfig,
   PhotoItem,
   PhotoLocationsResponse,
   PhotosResponse,
+  TempUnit,
+  TimeFormat,
 } from '../types';
 import { buildCollageDeck } from '../utils/collage';
 import type { CollageFrame } from '../utils/collage';
 import { getDemoPhotosResponse, isPhotosDemoMode } from '../data/demoPhotos';
 import { getActiveHolidayTheme } from '../utils/holidays';
+import { getCityClock } from '../utils/time';
+import { describeWMO, formatTemp } from '../utils/weather';
 import { HolidayFrame } from './HolidayFrame';
+import { WeatherIcon } from './WeatherIcon';
 
 var DEFAULT_PHOTO_INTERVAL_SEC = 15;
 var PHOTO_REFRESH_MS = 30 * 60 * 1000;
@@ -20,6 +26,10 @@ interface PhotosDashboardProps {
   preload?: boolean;
   slideIntervalSeconds?: number;
   holidayThemes?: { [id: string]: HolidayThemeConfig };
+  nowMs: number;
+  units: TempUnit;
+  timeFormat: TimeFormat;
+  homeWeather?: CityWeather;
   isRefreshing: boolean;
   onRefresh: () => void;
   onUnauthorized?: () => void;
@@ -767,6 +777,31 @@ export function PhotosDashboard(props: PhotosDashboardProps) {
     ? getActiveHolidayTheme(Date.now(), props.holidayThemes)
     : null;
 
+  var isSingleFrame = Boolean(
+    currentFrame &&
+      (currentFrame.layout === 'single' || currentFrame.layout === 'single-portrait')
+  );
+  var bottomLeftItem =
+    currentFrame && currentFrame.items.length > 0
+      ? currentFrame.layout === 'bento-right' && currentFrame.items.length >= 2
+        ? currentFrame.items[1]
+        : currentFrame.items[0]
+      : null;
+  var hasBottomLeftMeta = Boolean(
+    bottomLeftItem &&
+      (bottomLeftItem.location ||
+        locationsById[bottomLeftItem.id] ||
+        formatRelativePhotoDate(bottomLeftItem))
+  );
+  var ambientClk = getCityClock(
+    props.nowMs,
+    props.homeWeather ? props.homeWeather.utcOffsetSeconds : undefined,
+    props.timeFormat
+  );
+  var ambientHudClass = 'photo-ambient-hud';
+  if (isSingleFrame) ambientHudClass += ' photo-ambient-hud-single';
+  if (hasBottomLeftMeta) ambientHudClass += ' photo-ambient-hud-above-meta';
+
   return (
     <div
       class="photos-slide"
@@ -801,6 +836,28 @@ export function PhotosDashboard(props: PhotosDashboardProps) {
             {renderCollageFrame(currentFrame, locationsById)}
           </div>
           {holidayTheme ? <HolidayFrame theme={holidayTheme} /> : null}
+          <div class={ambientHudClass} aria-label="Current time and weather">
+            <span class="photo-ambient-time">
+              {ambientClk.hoursDisplay}:{ambientClk.minutesDisplay}
+              {ambientClk.ampm ? (
+                <span class="photo-ambient-ampm">{ambientClk.ampm}</span>
+              ) : null}
+            </span>
+            {props.homeWeather ? (
+              <span class="photo-ambient-weather">
+                <span class="photo-ambient-icon" aria-hidden="true">
+                  <WeatherIcon
+                    kind={describeWMO(props.homeWeather.weatherCode).kind}
+                    isDay={props.homeWeather.isDay}
+                    size={isSingleFrame ? 20 : 18}
+                  />
+                </span>
+                <span class="photo-ambient-temp">
+                  {formatTemp(props.homeWeather.tempC, props.units)}
+                </span>
+              </span>
+            ) : null}
+          </div>
         </div>
       ) : (
         <div class="photos-empty-wrap">

@@ -1463,6 +1463,10 @@ function DashboardShell(props: DashboardShellProps) {
                 ? data.config.photos.holidayThemes
                 : undefined
             }
+            nowMs={nowMs}
+            units={units}
+            timeFormat={timeFormat}
+            homeWeather={cities.length > 0 ? weatherById[cities[0].id] : undefined}
             isRefreshing={isRefreshing}
             onRefresh={handleRefresh}
             onUnauthorized={props.onUnauthorized}

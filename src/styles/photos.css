@@ -247,6 +247,87 @@
   flex-shrink: 0;
 }
 
+/* Minimalist bottom-left ambient clock + weather (blends into the photo above the meta pillbox) */
+.photo-ambient-hud {
+  position: absolute;
+  left: 12px;
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: 12px;
+  bottom: max(12px, calc(env(safe-area-inset-bottom) - 2px));
+  z-index: 4;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  pointer-events: none;
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.58), 0 0 2px rgba(0, 0, 0, 0.45);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.photo-ambient-hud-above-meta {
+  bottom: 42px;
+  bottom: max(42px, calc(env(safe-area-inset-bottom) + 28px));
+}
+
+.photo-ambient-hud-single {
+  left: 18px;
+  left: calc(18px + env(safe-area-inset-left));
+  bottom: 16px;
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 2px));
+}
+
+.photo-ambient-hud-single.photo-ambient-hud-above-meta {
+  bottom: 50px;
+  bottom: max(50px, calc(env(safe-area-inset-bottom) + 34px));
+}
+
+.photo-ambient-time {
+  font-size: 27px;
+  font-weight: 200;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-ambient-hud-single .photo-ambient-time {
+  font-size: 32px;
+}
+
+.photo-ambient-ampm {
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.photo-ambient-weather {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  margin-left: 10px;
+}
+
+.photo-ambient-icon {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 4px;
+  opacity: 0.88;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.5));
+}
+
+.photo-ambient-temp {
+  font-size: 18px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.82);
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-ambient-hud-single .photo-ambient-temp {
+  font-size: 20px;
+}
+
 .photos-empty-wrap {
   position: absolute;
   top: 0;
