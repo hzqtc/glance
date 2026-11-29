@@ -859,17 +859,87 @@ export function WorldDashboard(props: WorldDashboardProps) {
       stroke: 'rgba(251, 146, 60, 0.62)',
       textColor: '#ffedd5',
     };
-  } else if (selectedPin && selectedPin.arc && showArcs) {
+  } else if (selectedPin) {
+    var selCityW = props.weatherById[selectedPin.city.id];
+    var homeW = homeCity ? props.weatherById[homeCity.id] : undefined;
+    var offsetLabel = '';
+    if (selectedPin.isHome) {
+      offsetLabel = 'Home';
+    } else if (
+      selCityW &&
+      homeW &&
+      typeof selCityW.utcOffsetSeconds === 'number' &&
+      typeof homeW.utcOffsetSeconds === 'number'
+    ) {
+      var diffMin = Math.round((selCityW.utcOffsetSeconds - homeW.utcOffsetSeconds) / 60);
+      if (diffMin === 0) {
+        offsetLabel = 'Same time';
+      } else {
+        var sign = diffMin > 0 ? '+' : '-';
+        var absMin = Math.abs(diffMin);
+        var offH = Math.floor(absMin / 60);
+        var offM = absMin % 60;
+        offsetLabel =
+          offM > 0
+            ? sign + String(offH) + 'h ' + String(offM) + 'm'
+            : sign + String(offH) + 'h';
+      }
+    }
+
+    var sunCountdown = '';
+    if (selCityW && selCityW.sunrise && selCityW.sunset) {
+      var srMin = parseMinutesFromHHMM(selCityW.sunrise, -1);
+      var ssMin = parseMinutesFromHHMM(selCityW.sunset, -1);
+      if (srMin >= 0 && ssMin >= 0) {
+        var selClk = getCityClock(props.nowMs, selCityW.utcOffsetSeconds, props.timeFormat);
+        var nowMin = Math.floor(selClk.minutesSinceMidnight);
+        var nextEvent: string;
+        var untilMin: number;
+        if (nowMin >= srMin && nowMin < ssMin) {
+          nextEvent = 'Sunset';
+          untilMin = ssMin - nowMin;
+        } else {
+          nextEvent = 'Sunrise';
+          untilMin = nowMin < srMin ? srMin - nowMin : 1440 - nowMin + srMin;
+        }
+        var uH = Math.floor(untilMin / 60);
+        var uM = untilMin % 60;
+        var durStr =
+          uH > 0
+            ? uM > 0
+              ? String(uH) + 'h ' + String(uM) + 'm'
+              : String(uH) + 'h'
+            : String(Math.max(1, uM)) + 'm';
+        sunCountdown = nextEvent + ' in ' + durStr;
+      }
+    }
+
+    var detailParts: string[] = [];
+    if (selectedPin.tempLabel) {
+      detailParts.push(selectedPin.tempLabel);
+    }
+    if (sunCountdown) {
+      detailParts.push(sunCountdown);
+    }
+    if (detailParts.length === 0) {
+      detailParts.push(selectedPin.timeLabel);
+    }
+
     activePopover = {
-      x: selectedPin.arc.midX,
-      y: selectedPin.arc.midY,
-      lines: [
-        selectedPin.arc.distKm.toLocaleString() +
-          ' km · ' +
-          selectedPin.arc.flightLabel,
-      ],
-      stroke: 'rgba(253, 230, 138, 0.58)',
-      textColor: '#fef3c7',
+      x: selectedPin.x,
+      y: selectedPin.y,
+      title: selectedPin.city.name + (offsetLabel ? ' · ' + offsetLabel : ''),
+      lines: [detailParts.join(' · ')],
+      stroke: selectedPin.isHome
+        ? 'rgba(52, 211, 153, 0.65)'
+        : selectedPin.isDay
+          ? 'rgba(253, 224, 71, 0.62)'
+          : 'rgba(125, 211, 252, 0.62)',
+      textColor: selectedPin.isHome
+        ? '#d1fae5'
+        : selectedPin.isDay
+          ? '#fef3c7'
+          : '#e0f2fe',
     };
   }
 
@@ -2087,7 +2157,7 @@ export function WorldDashboard(props: WorldDashboardProps) {
                   var subLine =
                     pin.timeLabel +
                     (pin.tempLabel ? ' · ' + pin.tempLabel : '') +
-                    (showArcs && pin.arc && !isSel ? ' · ' + pin.arc.flightLabel : '');
+                    (showArcs && pin.arc ? ' · ' + pin.arc.flightLabel : '');
 
                   return (
                     <g
@@ -2096,9 +2166,7 @@ export function WorldDashboard(props: WorldDashboardProps) {
                       transform={'translate(' + pin.x.toFixed(1) + ',' + pin.y.toFixed(1) + ')'}
                       onClick={function () {
                         clearAllSelections();
-                        if (!pin.isHome) {
-                          setSelectedCityId(isSel ? null : pin.city.id);
-                        }
+                        setSelectedCityId(isSel ? null : pin.city.id);
                       }}
                     >
                       {/* Generous invisible hit area for effortless iPad tapping */}
