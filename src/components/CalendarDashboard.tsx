@@ -885,8 +885,8 @@ export function CalendarDashboard(props: CalendarDashboardProps) {
   }
   var nextTripInfo = nextTrip ? formatTripCountdown(nextTrip, today.dateKey) : null;
 
-  // Fallback to next upcoming US federal holiday when no trip is scheduled (trip takes priority)
-  var nextHoliday = !nextTrip ? getNextUpcomingHoliday(today.dateKey) : null;
+  // Fallback to next upcoming US federal holiday within 28 days when no trip is scheduled (trip takes priority)
+  var nextHoliday = !nextTrip ? getNextUpcomingHoliday(today.dateKey, 28) : null;
   var nextHolidayInfo = nextHoliday
     ? formatTripCountdown(
         {

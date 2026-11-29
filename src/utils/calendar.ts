@@ -494,7 +494,8 @@ export function formatTripCountdown(
 }
 
 export function getNextUpcomingHoliday(
-  todayKey: string
+  todayKey: string,
+  maxDays?: number
 ): { dateKey: string; title: string } | null {
   var parts = parseDateKey(todayKey);
   var years = [parts.year, parts.year + 1];
@@ -516,7 +517,11 @@ export function getNextUpcomingHoliday(
     }
   }
 
-  return bestDate ? { dateKey: bestDate, title: bestTitle } : null;
+  if (!bestDate) return null;
+  if (typeof maxDays === 'number' && diffDateKeys(todayKey, bestDate) > maxDays) {
+    return null;
+  }
+  return { dateKey: bestDate, title: bestTitle };
 }
 
 export function formatRelativeDayLabel(selectedKey: string, todayKey: string): string {
