@@ -39,13 +39,48 @@ function preloadFrameImages(frame: CollageFrame | null): void {
   }
 }
 
+function formatRelativePhotoDate(item: PhotoItem): string {
+  var ms = 0;
+  if (typeof item.takenAt === 'number' && isFinite(item.takenAt) && item.takenAt > 0) {
+    ms = item.takenAt < 1e12 ? item.takenAt * 1000 : item.takenAt;
+  } else if (item.takenDate) {
+    var parsed = Date.parse(item.takenDate);
+    if (!isNaN(parsed)) {
+      ms = parsed;
+    }
+  }
+  if (ms <= 0) {
+    return item.takenDate || '';
+  }
+
+  var now = new Date();
+  var todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  var taken = new Date(ms);
+  var takenMidnight = new Date(taken.getFullYear(), taken.getMonth(), taken.getDate()).getTime();
+  var days = Math.floor((todayMidnight - takenMidnight) / 86400000);
+
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 14) return String(days) + ' days ago';
+  if (days < 45) {
+    var weeks = Math.round(days / 7);
+    return weeks === 1 ? '1 week ago' : String(weeks) + ' weeks ago';
+  }
+  if (days < 350) {
+    var months = Math.max(1, Math.round(days / 30.4375));
+    return months === 1 ? '1 month ago' : String(months) + ' months ago';
+  }
+  var years = Math.max(1, Math.round(days / 365.25));
+  return years === 1 ? '1 year ago' : String(years) + ' years ago';
+}
+
 function renderPhotoMeta(
   item: PhotoItem,
   locationsById: { [id: string]: string },
   isSingle: boolean
 ) {
   var loc = item.location || locationsById[item.id] || '';
-  var date = item.takenDate || '';
+  var date = formatRelativePhotoDate(item);
   if (!loc && !date) {
     return null;
   }
