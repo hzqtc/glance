@@ -1758,14 +1758,20 @@ export function WorldDashboard(props: WorldDashboardProps) {
                     var isSelQ = selectedQuakeId === q.id;
                     var isMajor = q.mag >= 6.5;
                     var isStrong = q.mag >= 5.5;
-                    var color = isMajor ? '#f43f5e' : isStrong ? '#fb923c' : '#fbbf24';
-                    var ringFill = isMajor
-                      ? 'rgba(244, 63, 94, 0.24)'
-                      : isStrong
-                        ? 'rgba(251, 146, 60, 0.2)'
-                        : 'rgba(251, 191, 36, 0.16)';
-                    var coreR = Math.max(2.6, Math.min(6.8, 2.6 + (q.mag - 4.5) * 1.4));
-                    var outerR = coreR * (isSelQ ? 2.8 : 2.2);
+                    var color = isMajor ? '#f43f5e' : isStrong ? '#f97316' : '#fb923c';
+                    var d = Math.max(2.5, Math.min(5.0, 2.5 + (q.mag - 4.5) * 0.9));
+                    var midR = d + 2.4;
+                    var outerR = d + (isSelQ ? 6.2 : 5.0);
+                    var diamondPath =
+                      'M 0 ' +
+                      (-d).toFixed(1) +
+                      ' L ' +
+                      d.toFixed(1) +
+                      ' 0 L 0 ' +
+                      d.toFixed(1) +
+                      ' L ' +
+                      (-d).toFixed(1) +
+                      ' 0 Z';
                     return (
                       <g
                         key={'quake-' + q.id}
@@ -1779,34 +1785,44 @@ export function WorldDashboard(props: WorldDashboardProps) {
                         }}
                       >
                         <circle cx="0" cy="0" r="14" fill="transparent" />
+                        {/* Concentric hollow seismic shockwave rings + sharp diamond epicenter */}
                         <circle
                           cx="0"
                           cy="0"
                           r={outerR.toFixed(1)}
-                          fill={ringFill}
+                          fill={isSelQ ? 'rgba(249, 115, 22, 0.16)' : 'none'}
                           stroke={color}
-                          stroke-width={isSelQ ? '1.6' : '0.9'}
-                          stroke-opacity={isSelQ ? '0.95' : '0.68'}
+                          stroke-width={isSelQ ? '1.3' : '0.75'}
+                          stroke-opacity={isSelQ ? '0.95' : '0.45'}
+                          stroke-dasharray={isSelQ ? undefined : '2.2 1.8'}
+                        />
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r={midR.toFixed(1)}
+                          fill="none"
+                          stroke={color}
+                          stroke-width={isSelQ ? '1.2' : '0.9'}
+                          stroke-opacity={isSelQ ? '0.95' : '0.72'}
                         />
                         {isMajor ? (
                           <circle
                             cx="0"
                             cy="0"
-                            r={(outerR + 4.5).toFixed(1)}
+                            r={(outerR + 3.6).toFixed(1)}
                             fill="none"
                             stroke="#f43f5e"
-                            stroke-width="0.8"
-                            stroke-opacity="0.48"
-                            stroke-dasharray="2 2"
+                            stroke-width="0.75"
+                            stroke-opacity="0.45"
+                            stroke-dasharray="2 2.2"
                           />
                         ) : null}
-                        <circle
-                          cx="0"
-                          cy="0"
-                          r={coreR.toFixed(1)}
+                        <path
+                          d={diamondPath}
                           fill={color}
                           stroke="#091326"
-                          stroke-width="0.9"
+                          stroke-width="0.85"
+                          stroke-linejoin="round"
                         />
                         {q.mag >= 5.8 || isSelQ ? (
                           <text
