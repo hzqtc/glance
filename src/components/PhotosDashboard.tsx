@@ -849,7 +849,7 @@ export function PhotosDashboard(props: PhotosDashboardProps) {
                   <WeatherIcon
                     kind={describeWMO(props.homeWeather.weatherCode).kind}
                     isDay={props.homeWeather.isDay}
-                    size={isSingleFrame ? 20 : 18}
+                    size={19}
                   />
                 </span>
                 <span class="photo-ambient-temp">
