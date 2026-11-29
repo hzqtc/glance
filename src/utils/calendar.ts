@@ -493,6 +493,32 @@ export function formatTripCountdown(
   };
 }
 
+export function getNextUpcomingHoliday(
+  todayKey: string
+): { dateKey: string; title: string } | null {
+  var parts = parseDateKey(todayKey);
+  var years = [parts.year, parts.year + 1];
+  var bestDate = '';
+  var bestTitle = '';
+
+  for (var y = 0; y < years.length; y++) {
+    var hMap = getUSHolidaysForYear(years[y]);
+    var keys = Object.keys(hMap);
+    for (var k = 0; k < keys.length; k++) {
+      var dk = keys[k];
+      var info = hMap[dk];
+      if (!info || !info.isDayOff) continue;
+      if (dk < todayKey) continue;
+      if (!bestDate || dk < bestDate) {
+        bestDate = dk;
+        bestTitle = info.title;
+      }
+    }
+  }
+
+  return bestDate ? { dateKey: bestDate, title: bestTitle } : null;
+}
+
 export function formatRelativeDayLabel(selectedKey: string, todayKey: string): string {
   if (selectedKey === todayKey) return 'Today';
   var diffDays = diffDateKeys(todayKey, selectedKey);

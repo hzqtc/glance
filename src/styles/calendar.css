@@ -282,6 +282,22 @@
   background-color: rgba(16, 185, 129, 0.3);
 }
 
+.cal-trip-pill-holiday {
+  background-color: rgba(168, 85, 247, 0.16);
+}
+
+.cal-trip-pill-holiday:active {
+  background-color: rgba(168, 85, 247, 0.26);
+}
+
+.cal-trip-pill-holiday .cal-trip-icon {
+  color: #c084fc;
+}
+
+.cal-trip-pill-holiday .cal-trip-countdown {
+  color: #e9d5ff;
+}
+
 .cal-trip-icon {
   flex-shrink: 0;
   margin-right: 6px;

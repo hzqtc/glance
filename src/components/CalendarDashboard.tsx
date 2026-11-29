@@ -8,6 +8,7 @@ import {
   formatRelativeDayLabel,
   formatTripCountdown,
   getChineseLunarDate,
+  getNextUpcomingHoliday,
   getTodayParts,
   getUSHolidaysForYear,
   parseDateKey,
@@ -619,13 +620,17 @@ export function CalendarDashboard(props: CalendarDashboardProps) {
     [isAtToday, viewYear, viewMonth, selectedDateKey, idleResetSec, props.activityTick]
   );
 
-  function jumpToTrip(trip: CalendarTrip) {
-    var targetKey = trip.startDate < today.dateKey ? today.dateKey : trip.startDate;
+  function jumpToDateKey(targetKey: string) {
     var parts = parseDateKey(targetKey);
     setSlideDir('');
     setViewYear(parts.year);
     setViewMonth(parts.month);
     setSelectedDateKey(targetKey);
+  }
+
+  function jumpToTrip(trip: CalendarTrip) {
+    var targetKey = trip.startDate < today.dateKey ? today.dateKey : trip.startDate;
+    jumpToDateKey(targetKey);
   }
 
   function handleSelectDay(year: number, month: number, dateKey: string) {
@@ -880,6 +885,25 @@ export function CalendarDashboard(props: CalendarDashboardProps) {
   }
   var nextTripInfo = nextTrip ? formatTripCountdown(nextTrip, today.dateKey) : null;
 
+  // Fallback to next upcoming US federal holiday when no trip is scheduled (trip takes priority)
+  var nextHoliday = !nextTrip ? getNextUpcomingHoliday(today.dateKey) : null;
+  var nextHolidayInfo = nextHoliday
+    ? formatTripCountdown(
+        {
+          id: 'holiday-' + nextHoliday.dateKey,
+          calendarId: 'us-holidays',
+          calendarName: 'US Holiday',
+          color: '#f59e0b',
+          title: nextHoliday.title,
+          displayName: nextHoliday.title,
+          startDate: nextHoliday.dateKey,
+          endDate: nextHoliday.dateKey,
+          days: 1,
+        },
+        today.dateKey
+      )
+    : null;
+
   return (
     <div class="cal-slide">
       <div class="cal-backdrop" aria-hidden="true" />
@@ -1044,8 +1068,6 @@ export function CalendarDashboard(props: CalendarDashboardProps) {
           <div class="cal-header-right">
             {loadError ? (
               <span class="cal-status-pill cal-status-warn">Offline ({loadError})</span>
-            ) : !isConfigured ? (
-              <span class="cal-status-pill">Holidays · Local</span>
             ) : nextTrip && nextTripInfo ? (
               <button
                 type="button"
@@ -1088,6 +1110,44 @@ export function CalendarDashboard(props: CalendarDashboardProps) {
                   <span class="cal-trip-date">{nextTripInfo.dateLabel}</span>
                 ) : null}
               </button>
+            ) : nextHoliday && nextHolidayInfo ? (
+              <button
+                type="button"
+                class={
+                  nextHolidayInfo.isOngoing
+                    ? 'cal-trip-pill cal-trip-pill-ongoing'
+                    : nextHolidayInfo.isSoon
+                      ? 'cal-trip-pill cal-trip-pill-soon'
+                      : 'cal-trip-pill cal-trip-pill-holiday'
+                }
+                onClick={function () {
+                  if (nextHoliday) jumpToDateKey(nextHoliday.dateKey);
+                }}
+                title={nextHoliday.title + ' (' + nextHoliday.dateKey + ')'}
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="cal-trip-icon"
+                  aria-hidden="true"
+                >
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+                <span class="cal-trip-countdown">{nextHolidayInfo.badge}</span>
+                <span class="cal-trip-sep" aria-hidden="true">·</span>
+                <span class="cal-trip-name">{nextHoliday.title}</span>
+                {nextHolidayInfo.dateLabel ? (
+                  <span class="cal-trip-date">{nextHolidayInfo.dateLabel}</span>
+                ) : null}
+              </button>
+            ) : !isConfigured ? (
+              <span class="cal-status-pill">Holidays · Local</span>
             ) : null}
           </div>
         </header>
