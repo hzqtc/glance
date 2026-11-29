@@ -85,6 +85,7 @@ type StockHero struct {
 	Change            float64      `json:"change"`
 	ChangePct         float64      `json:"changePct"`
 	MarketCap         float64      `json:"marketCap,omitempty"`
+	EarningsTimestamp int64        `json:"earningsTimestamp,omitempty"`
 	ExtendedLabel     string       `json:"extendedLabel,omitempty"`
 	ExtendedPrice     float64      `json:"extendedPrice,omitempty"`
 	ExtendedChange    float64      `json:"extendedChange,omitempty"`
@@ -1036,6 +1037,13 @@ func applyQuoteMetaToHero(hero *StockHero, meta yfQuoteMetaItem) {
 	if hero.MarketTime <= 0 && meta.RegularMarketTime > 0 {
 		hero.MarketTime = meta.RegularMarketTime
 	}
+	earningsTs := meta.EarningsTimestamp
+	if earningsTs <= 0 {
+		earningsTs = meta.EarningsTimestampStart
+	}
+	if earningsTs > 0 {
+		hero.EarningsTimestamp = earningsTs
+	}
 	state := strings.ToUpper(hero.MarketState)
 	if state == "" {
 		state = strings.ToUpper(meta.MarketState)
@@ -1087,6 +1095,8 @@ type yfQuoteMetaItem struct {
 	MarketState             string  `json:"marketState"`
 	MarketCap               float64 `json:"marketCap"`
 	RegularMarketTime       int64   `json:"regularMarketTime"`
+	EarningsTimestamp       int64   `json:"earningsTimestamp"`
+	EarningsTimestampStart  int64   `json:"earningsTimestampStart"`
 	PreMarketPrice          float64 `json:"preMarketPrice"`
 	PreMarketChange         float64 `json:"preMarketChange"`
 	PreMarketChangePercent  float64 `json:"preMarketChangePercent"`
@@ -1205,7 +1215,7 @@ func fetchYahooQuoteMetaCached(symbols []string) map[string]yfQuoteMetaItem {
 
 		params := url.Values{}
 		params.Set("symbols", strings.Join(symbols, ","))
-		params.Set("fields", "marketCap,marketState,regularMarketTime,preMarketPrice,preMarketChange,preMarketChangePercent,postMarketPrice,postMarketChange,postMarketChangePercent")
+		params.Set("fields", "marketCap,marketState,regularMarketTime,earningsTimestamp,earningsTimestampStart,preMarketPrice,preMarketChange,preMarketChangePercent,postMarketPrice,postMarketChange,postMarketChangePercent")
 		params.Set("crumb", crumb)
 		qs := params.Encode()
 

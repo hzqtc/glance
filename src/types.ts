@@ -177,6 +177,7 @@ export interface StockHero {
   change: number;
   changePct: number;
   marketCap?: number;
+  earningsTimestamp?: number;
   extendedLabel?: string;
   extendedPrice?: number;
   extendedChange?: number;

@@ -369,6 +369,24 @@ export function StocksDashboard(props: StocksDashboardProps) {
   var isPositive = hero ? hero.change >= 0 : true;
   var isDisplayPositive = displayChange >= 0;
   var marketInfo = hero ? formatMarketState(hero.marketState) : null;
+  var earningsBadge: { label: string; isSoon: boolean } | null = null;
+  if (hero && hero.earningsTimestamp && hero.earningsTimestamp > 0) {
+    var nowD = new Date();
+    var todayMidnight = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()).getTime();
+    var earnD = new Date(hero.earningsTimestamp * 1000);
+    var earnMidnight = new Date(earnD.getFullYear(), earnD.getMonth(), earnD.getDate()).getTime();
+    var diffDays = Math.round((earnMidnight - todayMidnight) / 86400000);
+    if (diffDays === 0) {
+      earningsBadge = { label: 'Earnings Today', isSoon: true };
+    } else if (diffDays === 1) {
+      earningsBadge = { label: 'Earnings Tomorrow', isSoon: true };
+    } else if (diffDays > 1 && diffDays <= 30) {
+      earningsBadge = {
+        label: 'Earnings in ' + String(diffDays) + 'd',
+        isSoon: diffDays <= 7,
+      };
+    }
+  }
 
   // Dynamic Low / High for the selected timeframe (uses backend full-series bounds, with points fallback)
   var rangeLow = hero && hero.rangeLow && hero.rangeLow > 0 ? hero.rangeLow : 0;
@@ -444,6 +462,17 @@ export function StocksDashboard(props: StocksDashboardProps) {
                   {hero.exchange ? (
                     <span class="stocks-exchange-tag">
                       {formatExchangeName(hero.exchange)}
+                    </span>
+                  ) : null}
+                  {earningsBadge ? (
+                    <span
+                      class={
+                        earningsBadge.isSoon
+                          ? 'stocks-earnings-tag stocks-earnings-soon'
+                          : 'stocks-earnings-tag'
+                      }
+                    >
+                      {earningsBadge.label}
                     </span>
                   ) : null}
                 </div>
