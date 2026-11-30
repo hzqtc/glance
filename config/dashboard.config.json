@@ -16,6 +16,14 @@
     "pollMinutes": 10,
     "dailyReloadHour": 3
   },
+  "slides": {
+    "weather": true,
+    "stocks": true,
+    "calendar": true,
+    "world": true,
+    "news": true,
+    "photos": true
+  },
   "carousel": {
     "autoRotate": true,
     "intervalSeconds": 15,

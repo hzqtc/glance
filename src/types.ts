@@ -24,6 +24,15 @@ export interface RefreshConfig {
 
 export type CarouselSlideName = 'weather' | 'stocks' | 'calendar' | 'photos' | 'world' | 'news';
 
+export interface SlidesConfig {
+  weather?: boolean;
+  stocks?: boolean;
+  calendar?: boolean;
+  world?: boolean;
+  news?: boolean;
+  photos?: boolean;
+}
+
 export interface CarouselScheduleStep {
   slide: CarouselSlideName | 'stock' | 'photo' | 'map' | 'headlines';
   seconds: number;
@@ -91,6 +100,7 @@ export interface DashboardConfig {
   nightMode: NightModeConfig;
   ambient?: AmbientConfig;
   refresh: RefreshConfig;
+  slides?: SlidesConfig;
   carousel?: CarouselConfig;
   calendar?: CalendarConfig;
   photos?: PhotosConfig;

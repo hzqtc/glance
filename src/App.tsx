@@ -79,26 +79,75 @@ function slideNameToIndex(name: string): number {
   return -1;
 }
 
+function resolveEnabledSlides(
+  raw: {
+    weather?: boolean;
+    stocks?: boolean;
+    calendar?: boolean;
+    world?: boolean;
+    news?: boolean;
+    photos?: boolean;
+  } | undefined
+): { [idx: number]: boolean } {
+  var map: { [idx: number]: boolean } = {
+    0: !raw || raw.weather !== false,
+    1: !raw || raw.stocks !== false,
+    2: !raw || raw.calendar !== false,
+    3: !raw || raw.world !== false,
+    4: !raw || raw.news !== false,
+    5: !raw || raw.photos !== false,
+  };
+  var anyOn = false;
+  for (var i = 0; i < TOTAL_SLIDES; i++) {
+    if (map[i]) {
+      anyOn = true;
+      break;
+    }
+  }
+  if (!anyOn) {
+    map[0] = true;
+  }
+  return map;
+}
+
 function resolveRotationSchedule(
   rawSchedule: CarouselScheduleStep[] | undefined,
-  fallbackSeconds: number
+  fallbackSeconds: number,
+  enabledSlides: { [idx: number]: boolean }
 ): ResolvedRotationStep[] {
+  var base: ResolvedRotationStep[] = [];
   if (!rawSchedule || rawSchedule.length === 0) {
-    return DEFAULT_ROTATION_SCHEDULE;
+    base = DEFAULT_ROTATION_SCHEDULE;
+  } else {
+    for (var i = 0; i < rawSchedule.length; i++) {
+      var step = rawSchedule[i];
+      if (!step) continue;
+      var slideIdx = slideNameToIndex(step.slide);
+      if (slideIdx < 0) continue;
+      var sec =
+        typeof step.seconds === 'number' && step.seconds >= 5
+          ? step.seconds
+          : fallbackSeconds;
+      base.push({ slide: slideIdx, seconds: sec });
+    }
+    if (base.length === 0) {
+      base = DEFAULT_ROTATION_SCHEDULE;
+    }
   }
+
+  // Skip disabled slides from auto-rotation and collapse adjacent duplicates
+  // created by removing a slide between two identical steps (e.g. photos -> weather(off) -> photos).
   var out: ResolvedRotationStep[] = [];
-  for (var i = 0; i < rawSchedule.length; i++) {
-    var step = rawSchedule[i];
-    if (!step) continue;
-    var slideIdx = slideNameToIndex(step.slide);
-    if (slideIdx < 0) continue;
-    var sec =
-      typeof step.seconds === 'number' && step.seconds >= 5
-        ? step.seconds
-        : fallbackSeconds;
-    out.push({ slide: slideIdx, seconds: sec });
+  for (var j = 0; j < base.length; j++) {
+    var s = base[j];
+    if (!enabledSlides[s.slide]) continue;
+    if (out.length > 0 && out[out.length - 1].slide === s.slide) continue;
+    out.push(s);
   }
-  return out.length > 0 ? out : DEFAULT_ROTATION_SCHEDULE;
+  if (out.length > 1 && out[0].slide === out[out.length - 1].slide) {
+    out.pop();
+  }
+  return out;
 }
 
 interface DemoOverride {
@@ -862,9 +911,31 @@ function DashboardShell(props: DashboardShellProps) {
       ? data.config.photos.slideIntervalSeconds
       : 15;
 
+  var enabledSlides = resolveEnabledSlides(
+    data && data.config ? data.config.slides : undefined
+  );
+  var enabledSlideList: number[] = [];
+  for (var es = 0; es < TOTAL_SLIDES; es++) {
+    if (enabledSlides[es]) {
+      enabledSlideList.push(es);
+    }
+  }
+  var enabledSlidesKey = enabledSlideList.join(',');
+
+  // If the current (or restored) activeSlide was disabled in config, snap to the first enabled slide
+  useEffect(
+    function () {
+      if (!enabledSlides[activeSlide] && enabledSlideList.length > 0) {
+        setActiveSlide(enabledSlideList[0]);
+      }
+    },
+    [activeSlide, enabledSlidesKey]
+  );
+
   var rotationSchedule = resolveRotationSchedule(
     carouselCfg ? carouselCfg.schedule : undefined,
-    rotateIntervalSec
+    rotateIntervalSec,
+    enabledSlides
   );
   var scheduleKeyParts: string[] = [];
   for (var sk = 0; sk < rotationSchedule.length; sk++) {
@@ -946,6 +1017,12 @@ function DashboardShell(props: DashboardShellProps) {
       var currentStepSeconds = matchedStep
         ? schedule[curIdx].seconds
         : rotateIntervalSec;
+      // If schedule only has 1 slide and we're already on it, no need to rotate to itself
+      if (schedule.length === 1 && matchedStep) {
+        setIsRotatePaused(false);
+        setRotateTargetMs(0);
+        return;
+      }
       var nextIdx = matchedStep ? (curIdx + 1) % schedule.length : curIdx;
       var timerId: number | null = null;
 
@@ -1241,10 +1318,12 @@ function DashboardShell(props: DashboardShellProps) {
     if (Math.abs(dy) < 55 || Math.abs(dy) < Math.abs(dx) * 1.3) {
       return;
     }
-    if (dy < 0 && activeSlide < TOTAL_SLIDES - 1) {
-      handleManualSlideSelect(activeSlide + 1);
-    } else if (dy > 0 && activeSlide > 0) {
-      handleManualSlideSelect(activeSlide - 1);
+    var curPos = enabledSlideList.indexOf(activeSlide);
+    if (curPos < 0) curPos = 0;
+    if (dy < 0 && curPos < enabledSlideList.length - 1) {
+      handleManualSlideSelect(enabledSlideList[curPos + 1]);
+    } else if (dy > 0 && curPos > 0) {
+      handleManualSlideSelect(enabledSlideList[curPos - 1]);
     }
   }
 
@@ -1256,7 +1335,9 @@ function DashboardShell(props: DashboardShellProps) {
     rootClass += ' anim-paused';
   }
 
-  var trackOffsetPx = -(activeSlide * viewportHeight);
+  var activePos = enabledSlideList.indexOf(activeSlide);
+  if (activePos < 0) activePos = 0;
+  var trackOffsetPx = -(activePos * viewportHeight);
   var isLightRail = activeSlide === 0 && themeMode === 'day';
   var isMultiCityGrid = cities.length > 4;
   var cityRows: CityConfig[][] = [];
@@ -1278,6 +1359,7 @@ function DashboardShell(props: DashboardShellProps) {
         }}
       >
         {/* Slide 0: Weather Dashboard */}
+        {enabledSlides[0] ? (
         <section
           class={
             'carousel-slide weather-slide theme-' +
@@ -1383,8 +1465,10 @@ function DashboardShell(props: DashboardShellProps) {
             ) : null}
           </main>
         </section>
+        ) : null}
 
         {/* Slide 1: Stocks Dashboard */}
+        {enabledSlides[1] ? (
         <section class="carousel-slide" aria-hidden={activeSlide !== 1}>
           <StocksDashboard
             isActive={activeSlide === 1 && !ambientVisible}
@@ -1408,7 +1492,9 @@ function DashboardShell(props: DashboardShellProps) {
             }
           />
         </section>
+        ) : null}
         {/* Slide 2: Calendar Dashboard */}
+        {enabledSlides[2] ? (
         <section class="carousel-slide" aria-hidden={activeSlide !== 2}>
           <CalendarDashboard
             isActive={activeSlide === 2 && !ambientVisible}
@@ -1432,7 +1518,9 @@ function DashboardShell(props: DashboardShellProps) {
             onUnauthorized={props.onUnauthorized}
           />
         </section>
+        ) : null}
         {/* Slide 3: World Day/Night Map & FX */}
+        {enabledSlides[3] ? (
         <section class="carousel-slide" aria-hidden={activeSlide !== 3}>
           <WorldDashboard
             isActive={activeSlide === 3 && !ambientVisible}
@@ -1451,7 +1539,9 @@ function DashboardShell(props: DashboardShellProps) {
             onUnauthorized={props.onUnauthorized}
           />
         </section>
+        ) : null}
         {/* Slide 4: Headlines (configurable RSS feeds) */}
+        {enabledSlides[NEWS_SLIDE] ? (
         <section class="carousel-slide" aria-hidden={activeSlide !== NEWS_SLIDE}>
           <NewsDashboard
             isActive={activeSlide === NEWS_SLIDE && !ambientVisible}
@@ -1462,7 +1552,9 @@ function DashboardShell(props: DashboardShellProps) {
             onUnauthorized={props.onUnauthorized}
           />
         </section>
+        ) : null}
         {/* Slide 5: Photos Frame */}
+        {enabledSlides[PHOTOS_SLIDE] ? (
         <section class="carousel-slide" aria-hidden={activeSlide !== PHOTOS_SLIDE}>
           <PhotosDashboard
             isActive={activeSlide === PHOTOS_SLIDE && !ambientVisible}
@@ -1482,9 +1574,11 @@ function DashboardShell(props: DashboardShellProps) {
             onUnauthorized={props.onUnauthorized}
           />
         </section>
+        ) : null}
       </div>
 
       {/* Vertical side rail dashboard switcher + minimalist auto-rotate countdown pill */}
+      {enabledSlideList.length > 1 ? (
       <div class="carousel-rail-wrap">
         <nav
           class={
@@ -1496,6 +1590,7 @@ function DashboardShell(props: DashboardShellProps) {
           }
           aria-label="Switch dashboard"
         >
+        {enabledSlides[0] ? (
         <button
           type="button"
           class={
@@ -1535,7 +1630,9 @@ function DashboardShell(props: DashboardShellProps) {
             <path d="M6.5 19h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 11a3.5 3.5 0 0 0-1.7 8z" />
           </svg>
         </button>
+        ) : null}
 
+        {enabledSlides[1] ? (
         <button
           type="button"
           class={
@@ -1572,7 +1669,9 @@ function DashboardShell(props: DashboardShellProps) {
             <polyline points="16 7 22 7 22 13" />
           </svg>
         </button>
+        ) : null}
 
+        {enabledSlides[2] ? (
         <button
           type="button"
           class={
@@ -1611,7 +1710,9 @@ function DashboardShell(props: DashboardShellProps) {
             <line x1="3" y1="10" x2="21" y2="10" />
           </svg>
         </button>
+        ) : null}
 
+        {enabledSlides[3] ? (
         <button
           type="button"
           class={
@@ -1650,7 +1751,9 @@ function DashboardShell(props: DashboardShellProps) {
             <path d="M12 2.5a14 14 0 0 0 0 19" />
           </svg>
         </button>
+        ) : null}
 
+        {enabledSlides[NEWS_SLIDE] ? (
         <button
           type="button"
           class={
@@ -1688,7 +1791,9 @@ function DashboardShell(props: DashboardShellProps) {
             <path d="M7.5 9h7M7.5 12.5h7M7.5 16h4" />
           </svg>
         </button>
+        ) : null}
 
+        {enabledSlides[PHOTOS_SLIDE] ? (
         <button
           type="button"
           class={
@@ -1726,6 +1831,7 @@ function DashboardShell(props: DashboardShellProps) {
             <path d="M21 15.5l-5-5L5 20" />
           </svg>
         </button>
+        ) : null}
         </nav>
 
         <RotateCountdown
@@ -1735,6 +1841,7 @@ function DashboardShell(props: DashboardShellProps) {
           photos={activeSlide === PHOTOS_SLIDE}
         />
       </div>
+      ) : null}
 
       {ambientVisible ? (
         <AmbientScreen

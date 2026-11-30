@@ -41,6 +41,15 @@ type RefreshConfig struct {
 	DailyReloadHour int `json:"dailyReloadHour"`
 }
 
+type SlidesConfig struct {
+	Weather  *bool `json:"weather"`
+	Stocks   *bool `json:"stocks"`
+	Calendar *bool `json:"calendar"`
+	World    *bool `json:"world"`
+	News     *bool `json:"news"`
+	Photos   *bool `json:"photos"`
+}
+
 type CarouselScheduleStep struct {
 	Slide   string `json:"slide"`
 	Seconds int    `json:"seconds"`
@@ -110,6 +119,7 @@ type DashboardConfig struct {
 	NightMode        NightModeConfig `json:"nightMode"`
 	Ambient          AmbientConfig   `json:"ambient"`
 	Refresh          RefreshConfig   `json:"refresh"`
+	Slides           SlidesConfig    `json:"slides"`
 	Carousel         CarouselConfig  `json:"carousel"`
 	Calendar         CalendarConfig  `json:"calendar"`
 	Photos           PhotosConfig    `json:"photos"`
@@ -210,6 +220,24 @@ func ParseAndNormalizeConfig(raw []byte) (DashboardConfig, error) {
 	}
 	if cfg.Calendar.HolidayCountdownDays <= 0 {
 		cfg.Calendar.HolidayCountdownDays = 28
+	}
+	defaultTrue := func(b *bool) *bool {
+		if b != nil {
+			return b
+		}
+		v := true
+		return &v
+	}
+	cfg.Slides.Weather = defaultTrue(cfg.Slides.Weather)
+	cfg.Slides.Stocks = defaultTrue(cfg.Slides.Stocks)
+	cfg.Slides.Calendar = defaultTrue(cfg.Slides.Calendar)
+	cfg.Slides.World = defaultTrue(cfg.Slides.World)
+	cfg.Slides.News = defaultTrue(cfg.Slides.News)
+	cfg.Slides.Photos = defaultTrue(cfg.Slides.Photos)
+	if !*cfg.Slides.Weather && !*cfg.Slides.Stocks && !*cfg.Slides.Calendar &&
+		!*cfg.Slides.World && !*cfg.Slides.News && !*cfg.Slides.Photos {
+		v := true
+		cfg.Slides.Weather = &v
 	}
 	if strings.TrimSpace(cfg.Stocks.DefaultRange) == "" {
 		cfg.Stocks.DefaultRange = "1d"
