@@ -86,8 +86,13 @@ type FXPairConfig struct {
 }
 
 type WorldConfig struct {
-	// FXPairs is optional: when omitted, pairs are derived from the cities'
-	// timezones (see deriveFXPairs). Set it to override the derived list.
+	// HomeCurrency is the base ISO 4217 currency code (e.g. "USD"). Defaults to
+	// the Home city's timezone currency or "USD" when omitted.
+	HomeCurrency string `json:"homeCurrency,omitempty"`
+	// Currencies is the ordered list of target ISO 4217 currency codes to display
+	// against HomeCurrency (e.g. ["EUR", "CNY", "JPY", "GBP", "SGD", "AUD"]).
+	Currencies []string `json:"currencies,omitempty"`
+	// FXPairs is populated from Currencies/HomeCurrency (or explicitly overridden).
 	FXPairs []FXPairConfig `json:"fxPairs"`
 }
 
@@ -204,7 +209,8 @@ func ParseAndNormalizeConfig(raw []byte) (DashboardConfig, error) {
 		}
 		cfg.Photos.HolidayThemes = normalizedThemes
 	}
-	cfg.World.FXPairs = normalizeFXPairs(cfg.World.FXPairs, cfg.Cities)
+	cfg.World.HomeCurrency = strings.ToUpper(strings.TrimSpace(cfg.World.HomeCurrency))
+	cfg.World.FXPairs = normalizeFXPairs(cfg.World, cfg.Cities)
 	if cfg.Ambient.Enabled == nil {
 		enabled := true
 		cfg.Ambient.Enabled = &enabled
@@ -305,11 +311,11 @@ func normalizeCarouselSlideName(raw string) string {
 	}
 }
 
-// normalizeFXPairs cleans up explicitly configured pairs, or derives them from
-// the cities when none are configured.
-func normalizeFXPairs(raw []FXPairConfig, cities []CityConfig) []FXPairConfig {
-	out := make([]FXPairConfig, 0, len(raw))
-	for _, p := range raw {
+// normalizeFXPairs builds FX pairs from explicit fxPairs, or from
+// world.homeCurrency + world.currencies, falling back to city-derived pairs.
+func normalizeFXPairs(world WorldConfig, cities []CityConfig) []FXPairConfig {
+	out := make([]FXPairConfig, 0, len(world.FXPairs))
+	for _, p := range world.FXPairs {
 		sym := strings.TrimSpace(p.Symbol)
 		if sym == "" {
 			continue
@@ -333,10 +339,43 @@ func normalizeFXPairs(raw []FXPairConfig, cities []CityConfig) []FXPairConfig {
 			Label:  label,
 		})
 	}
-	if len(out) == 0 {
-		return deriveFXPairs(cities)
+	if len(out) > 0 {
+		return out
 	}
-	return out
+
+	if len(world.Currencies) > 0 {
+		base := strings.ToUpper(strings.TrimSpace(world.HomeCurrency))
+		if base == "" && len(cities) > 0 {
+			base = CurrencyForTimezone(cities[0].Timezone)
+		}
+		if base == "" {
+			base = "USD"
+		}
+		seen := map[string]bool{base: true}
+		pairs := make([]FXPairConfig, 0, len(world.Currencies))
+		for _, rawCur := range world.Currencies {
+			quote := strings.ToUpper(strings.TrimSpace(rawCur))
+			if quote == "" || seen[quote] {
+				continue
+			}
+			seen[quote] = true
+			symbol := quote + "=X"
+			if base != "USD" {
+				symbol = base + quote + "=X"
+			}
+			pairs = append(pairs, FXPairConfig{
+				Symbol: symbol,
+				Base:   base,
+				Quote:  quote,
+				Label:  base + " / " + quote,
+			})
+		}
+		if len(pairs) > 0 {
+			return pairs
+		}
+	}
+
+	return deriveFXPairs(cities)
 }
 
 func ComputeVersion(rawConfig []byte) string {

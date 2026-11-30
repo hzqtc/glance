@@ -69,6 +69,8 @@ export interface FXPairConfig {
 }
 
 export interface WorldConfig {
+  homeCurrency?: string;
+  currencies?: string[];
   fxPairs: FXPairConfig[];
 }
 

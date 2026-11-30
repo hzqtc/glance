@@ -29,8 +29,8 @@ func TestParseAndNormalizeCarouselSchedule(t *testing.T) {
 			t.Fatalf("step %d: got %+v, want %+v", i, cfg.Carousel.Schedule[i], want[i])
 		}
 	}
-	// FX pairs are derived from the embedded cities (Home = Sunnyvale, USD)
-	wantSyms := []string{"CNY=X", "JPY=X", "GBP=X", "SGD=X", "AUD=X"}
+	// FX pairs are built from world.homeCurrency + world.currencies
+	wantSyms := []string{"EUR=X", "CNY=X", "JPY=X", "GBP=X", "SGD=X", "AUD=X"}
 	if len(cfg.World.FXPairs) != len(wantSyms) {
 		t.Fatalf("unexpected derived world FX pairs: %+v", cfg.World.FXPairs)
 	}

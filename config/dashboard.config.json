@@ -65,6 +65,10 @@
       "christmas": { "enabled": true, "start": "thanksgiving+4d", "end": "12-26" }
     }
   },
+  "world": {
+    "homeCurrency": "USD",
+    "currencies": ["EUR", "CNY", "JPY", "GBP", "SGD", "AUD"]
+  },
   "cities": [
     {
       "id": "sunnyvale",
