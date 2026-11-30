@@ -11,18 +11,21 @@
 
   .stocks-content {
     padding-top: calc(10px + env(safe-area-inset-top));
-    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    padding-bottom: 12px;
+    padding-bottom: max(12px, calc(env(safe-area-inset-bottom) - 4px));
   }
 
   .cal-content {
     padding-top: calc(20px + env(safe-area-inset-top));
-    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    padding-bottom: 12px;
+    padding-bottom: max(12px, calc(env(safe-area-inset-bottom) - 4px));
   }
 
   .world-content {
     padding-top: calc(20px + env(safe-area-inset-top));
     padding-right: 0;
-    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    padding-bottom: 12px;
+    padding-bottom: max(12px, calc(env(safe-area-inset-bottom) - 4px));
     padding-left: 0;
   }
 
