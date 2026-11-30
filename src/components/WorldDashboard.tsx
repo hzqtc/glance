@@ -13,7 +13,12 @@ import type {
   VolcanoEvent,
   WorldResponse,
 } from '../types';
-import { WORLD_BORDER_PATH, WORLD_LAND_PATH } from '../data/worldLand';
+import {
+  WORLD_ANTARCTICA_COAST,
+  WORLD_ANTARCTICA_FILL,
+  WORLD_BORDER_PATH,
+  WORLD_LAND_PATH,
+} from '../data/worldLand';
 import {
   MAP_CENTER_LON,
   MAP_LEFT_LON,
@@ -276,6 +281,38 @@ export function WorldDashboard(props: WorldDashboardProps) {
   });
   var issNowMs = _issNowState[0];
   var setIssNowMs = _issNowState[1];
+
+  var mapCardRef = useRef<HTMLElement | null>(null);
+  var _wideMapState = useState<boolean>(function () {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth / Math.max(1, window.innerHeight - 200) > 2.005;
+  });
+  var isWideMap = _wideMapState[0];
+  var setIsWideMap = _wideMapState[1];
+
+  useEffect(
+    function () {
+      function measureMapCard() {
+        var el = mapCardRef.current;
+        if (el) {
+          var rect = el.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            setIsWideMap(rect.width / rect.height > 2.005);
+            return;
+          }
+        }
+        setIsWideMap(window.innerWidth / Math.max(1, window.innerHeight - 200) > 2.005);
+      }
+      measureMapCard();
+      window.addEventListener('resize', measureMapCard);
+      window.addEventListener('orientationchange', measureMapCard);
+      return function () {
+        window.removeEventListener('resize', measureMapCard);
+        window.removeEventListener('orientationchange', measureMapCard);
+      };
+    },
+    [props.isActive]
+  );
 
   var hasPreloadedRef = useRef<boolean>(false);
   var lastFetchMsRef = useRef<number>(0);
@@ -1031,6 +1068,18 @@ export function WorldDashboard(props: WorldDashboardProps) {
                     stroke-linejoin="round"
                   />
                   <path
+                    d={WORLD_ANTARCTICA_FILL}
+                    fill="rgba(210, 234, 255, 0.46)"
+                    stroke="none"
+                  />
+                  <path
+                    d={WORLD_ANTARCTICA_COAST}
+                    fill="none"
+                    stroke="rgba(236, 246, 255, 0.72)"
+                    stroke-width="0.75"
+                    stroke-linejoin="round"
+                  />
+                  <path
                     d={WORLD_BORDER_PATH}
                     fill="none"
                     stroke="rgba(220, 238, 255, 0.26)"
@@ -1338,11 +1387,15 @@ export function WorldDashboard(props: WorldDashboardProps) {
         </header>
 
         {/* Main Day/Night World Map */}
-        <section class="world-map-card" aria-label="Live day and night world map">
+        <section
+          ref={mapCardRef}
+          class="world-map-card"
+          aria-label="Live day and night world map"
+        >
           <svg
             class="world-map-svg"
             viewBox={'0 0 ' + String(MAP_W) + ' ' + String(MAP_H)}
-            preserveAspectRatio="xMidYMid meet"
+            preserveAspectRatio={isWideMap ? 'xMidYMid slice' : 'xMidYMid meet'}
             onClick={function (e) {
               var tgt = e.target as Element | null;
               if (tgt && tgt.tagName && tgt.tagName.toLowerCase() === 'svg') {
@@ -1466,7 +1519,9 @@ export function WorldDashboard(props: WorldDashboardProps) {
                     if (svgEl) {
                       var rect = svgEl.getBoundingClientRect();
                       if (rect.width > 0 && rect.height > 0) {
-                        var scale = Math.min(rect.width / MAP_W, rect.height / MAP_H);
+                        var scale = isWideMap
+                          ? Math.max(rect.width / MAP_W, rect.height / MAP_H)
+                          : Math.min(rect.width / MAP_W, rect.height / MAP_H);
                         var renderedW = MAP_W * scale;
                         var renderedH = MAP_H * scale;
                         var offX = rect.left + (rect.width - renderedW) / 2;
