@@ -30,7 +30,7 @@ func TestParseAndNormalizeCarouselSchedule(t *testing.T) {
 		}
 	}
 	// FX pairs are derived from the embedded cities (Home = Sunnyvale, USD)
-	wantSyms := []string{"EUR=X", "CNY=X", "JPY=X", "GBP=X", "SGD=X", "AUD=X"}
+	wantSyms := []string{"CNY=X", "JPY=X", "GBP=X", "SGD=X", "AUD=X"}
 	if len(cfg.World.FXPairs) != len(wantSyms) {
 		t.Fatalf("unexpected derived world FX pairs: %+v", cfg.World.FXPairs)
 	}
