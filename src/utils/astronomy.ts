@@ -10,17 +10,14 @@ var EARTH_J2 = 1.08262668e-3;
 
 /**
  * Base pre-projected coordinates of WORLD_LAND_PATH:
- * left edge = -25°W (25°W mid-Atlantic origin), 82°N to 58°S (140° span, excluding Antarctica).
- * Map canvas extends slightly further south to 62°S (still north of Antarctica at ~63.2°S)
- * so the southern tip of South America (Cape Horn, ~56°S) has breathing room and is never clipped.
+ * left edge = -25°W (25°W mid-Atlantic origin), full 90°N to 90°S (180° span, including Antarctica).
  * Default initial center longitude matches Home city (Sunnyvale) so cold loads never jump.
  */
 export var MAP_CENTER_LON = -122.0363;
 export var MAP_LEFT_LON = -25;
-export var MAP_MAX_LAT = 82;
-export var MAP_MIN_LAT = -62;
-var MAP_LAT_SPAN = MAP_MAX_LAT - MAP_MIN_LAT; // 144
-export var MAP_LAND_Y_SCALE = 140 / MAP_LAT_SPAN; // linear Y scale from 82°N..58°S source paths to 82°N..62°S
+export var MAP_MAX_LAT = 90;
+export var MAP_MIN_LAT = -90;
+var MAP_LAT_SPAN = MAP_MAX_LAT - MAP_MIN_LAT; // 180
 
 interface GeoPoint {
   lat: number;

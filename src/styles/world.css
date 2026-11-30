@@ -34,10 +34,8 @@
   justify-content: flex-start;
   padding-top: 20px;
   padding-top: calc(20px + env(safe-area-inset-top));
-  padding-right: 0;
   padding-bottom: 16px;
   padding-bottom: max(16px, calc(env(safe-area-inset-bottom) - 4px));
-  padding-left: 0;
 }
 
 .world-header {
@@ -48,9 +46,6 @@
   justify-content: space-between;
   min-height: 36px;
   margin-bottom: 10px;
-  padding: 0 62px 0 26px;
-  padding-right: calc(62px + env(safe-area-inset-right));
-  padding-left: calc(26px + env(safe-area-inset-left));
   flex-shrink: 0;
 }
 
@@ -152,6 +147,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 14px;
   overflow: hidden;
 }
 
@@ -188,11 +184,6 @@
   align-items: stretch;
   width: 100%;
   margin-top: 12px;
-  /* Symmetric gutters: the slide rail sits above this row, so the cards can
-     span the full width instead of reserving the rail's 56px right gutter. */
-  padding: 0 26px;
-  padding-right: calc(26px + env(safe-area-inset-right));
-  padding-left: calc(26px + env(safe-area-inset-left));
   flex-shrink: 0;
   transition: opacity 0.2s ease;
 }

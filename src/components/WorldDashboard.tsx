@@ -16,7 +16,6 @@ import type {
 import { WORLD_BORDER_PATH, WORLD_LAND_PATH } from '../data/worldLand';
 import {
   MAP_CENTER_LON,
-  MAP_LAND_Y_SCALE,
   MAP_LEFT_LON,
   buildAuroraOvalPaths,
   buildGeoPolylineSegments,
@@ -957,7 +956,7 @@ export function WorldDashboard(props: WorldDashboardProps) {
       var landShiftX =
         ((((MAP_LEFT_LON - mapLeftLon) % 360) + 360) % 360 / 360) * MAP_W;
       var landTileOffsets = [landShiftX - MAP_W, landShiftX];
-      var latLines = [-30, 0, 30, 60];
+      var latLines = [-60, -30, 0, 30, 60];
       var lonSteps = [-180, -150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150];
       var tropicNorthY = projectLat(23.44, MAP_H);
       var tropicSouthY = projectLat(-23.44, MAP_H);
@@ -1022,13 +1021,7 @@ export function WorldDashboard(props: WorldDashboardProps) {
               return (
                 <g
                   key={'land-tile-' + String(tIdx)}
-                  transform={
-                    'translate(' +
-                    tx.toFixed(2) +
-                    ',0) scale(1,' +
-                    MAP_LAND_Y_SCALE.toFixed(6) +
-                    ')'
-                  }
+                  transform={'translate(' + tx.toFixed(2) + ',0)'}
                 >
                   <path
                     d={WORLD_LAND_PATH}
