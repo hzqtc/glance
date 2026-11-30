@@ -27,6 +27,9 @@
     <title>Glance</title>
     <script>
       if (typeof globalThis === 'undefined') { window.globalThis = window; }
+      if (window.navigator && window.navigator.standalone) {
+        document.documentElement.classList.add('ios-standalone');
+      }
       window.addEventListener('error', function (e) {
         var root = document.getElementById('app');
         if (root && !root.firstChild) {

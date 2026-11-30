@@ -114,13 +114,7 @@
 }
 
 html,
-body,
-#app {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+body {
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -136,6 +130,7 @@ body,
   -webkit-touch-callout: none;
 }
 
+#app,
 .dashboard-root {
   position: fixed;
   top: 0;
@@ -143,7 +138,27 @@ body,
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
   color: var(--text-primary);
+}
+
+/* iOS / iPadOS standalone PWA (black-translucent + viewport-fit=cover):
+   height: 100% is 20-24px shorter than the physical screen (status bar height),
+   whereas 100vh spans the full screen edge-to-edge with no bottom gap. */
+html.ios-standalone,
+html.ios-standalone body,
+html.ios-standalone #app,
+html.ios-standalone .dashboard-root {
+  height: 100vh;
+}
+
+@media (display-mode: standalone) {
+  html,
+  body,
+  #app,
+  .dashboard-root {
+    height: 100vh;
+  }
 }
