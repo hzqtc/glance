@@ -63,7 +63,9 @@ export function InsightsBand(props: InsightsBandProps) {
     weather.sunshineSeconds,
     props.units
   );
-  var lowVis = formatLowVisibility(weather.visibilityM, props.units);
+  var lowVis = weather.isDay
+    ? formatLowVisibility(weather.visibilityM, props.units)
+    : null;
   var weekOutlook = formatWeekOutlook(daily, props.units);
 
   return (

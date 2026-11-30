@@ -97,10 +97,10 @@ export function formatLowVisibility(
   }
   if (units === 'C') {
     var km = meters / 1000;
-    return 'Vis ' + (km < 2 ? km.toFixed(1) : String(Math.round(km))) + ' km';
+    return 'Visibility ' + (km < 2 ? km.toFixed(1) : String(Math.round(km))) + ' km';
   }
   var mi = meters / 1609.34;
-  return 'Vis ' + (mi < 2 ? mi.toFixed(1) : String(Math.round(mi))) + ' mi';
+  return 'Visibility ' + (mi < 2 ? mi.toFixed(1) : String(Math.round(mi))) + ' mi';
 }
 
 export interface DailyStat {
