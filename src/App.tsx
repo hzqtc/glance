@@ -1836,7 +1836,8 @@ function DashboardShell(props: DashboardShellProps) {
 
         <RotateCountdown
           targetMs={rotateTargetMs}
-          visible={autoRotate && !isRotatePaused && !ambientVisible}
+          visible={autoRotate && !ambientVisible}
+          paused={isRotatePaused}
           light={isLightRail}
           photos={activeSlide === PHOTOS_SLIDE}
         />

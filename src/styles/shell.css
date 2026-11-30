@@ -117,7 +117,7 @@
   background-color: rgba(245, 158, 11, 0.22);
 }
 
-/* Minimalist auto-rotation countdown pill anchored cleanly below the vertical rail */
+/* Minimalist circular auto-rotation countdown / pause badge anchored below the vertical rail */
 .rotate-countdown-pill {
   position: absolute;
   top: 100%;
@@ -127,10 +127,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
   background-color: rgba(28, 46, 82, 0.38);
   color: rgba(255, 255, 255, 0.78);
   font-size: 11px;
@@ -139,20 +139,31 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  opacity: 0.68;
+  opacity: 0.74;
   pointer-events: none;
   transition: opacity 0.3s ease, background-color 0.6s ease, color 0.4s ease;
 }
 
 .rotate-countdown-light {
   background-color: rgba(255, 255, 255, 0.28);
-  color: rgba(20, 38, 68, 0.78);
+  color: rgba(20, 38, 68, 0.8);
 }
 
 .rotate-countdown-photos {
   background-color: rgba(6, 9, 17, 0.42);
-  color: rgba(255, 255, 255, 0.82);
-  opacity: 0.42;
+  color: rgba(255, 255, 255, 0.84);
+  opacity: 0.45;
+}
+
+.rotate-countdown-paused {
+  color: #fbbf24;
+  background-color: rgba(251, 191, 36, 0.18);
+  opacity: 0.92;
+}
+
+.rotate-countdown-light.rotate-countdown-paused {
+  color: #b45309;
+  background-color: rgba(245, 158, 11, 0.22);
 }
 
 .atmosphere-layer {

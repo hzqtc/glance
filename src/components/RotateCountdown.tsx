@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 interface RotateCountdownProps {
   targetMs: number;
   visible: boolean;
+  paused: boolean;
   light: boolean;
   photos: boolean;
 }
@@ -24,7 +25,7 @@ export function RotateCountdown(props: RotateCountdownProps) {
 
   useEffect(
     function () {
-      if (!props.visible || props.targetMs <= 0) {
+      if (!props.visible || props.paused || props.targetMs <= 0) {
         return;
       }
 
@@ -68,27 +69,47 @@ export function RotateCountdown(props: RotateCountdownProps) {
         document.removeEventListener('visibilitychange', handleVisibility);
       };
     },
-    [props.visible, props.targetMs]
+    [props.visible, props.paused, props.targetMs]
   );
 
-  if (!props.visible || props.targetMs <= 0) {
+  if (!props.visible) {
     return null;
   }
 
-  var secondsLeft = calcSecondsLeft(props.targetMs);
-  if (secondsLeft <= 0) {
+  var secondsLeft = props.paused ? 0 : calcSecondsLeft(props.targetMs);
+  if (!props.paused && secondsLeft <= 0) {
     return null;
   }
 
-  var cls = props.light
-    ? 'rotate-countdown-pill rotate-countdown-light'
-    : props.photos
-      ? 'rotate-countdown-pill rotate-countdown-photos'
-      : 'rotate-countdown-pill';
+  var cls = 'rotate-countdown-pill';
+  if (props.light) {
+    cls += ' rotate-countdown-light';
+  } else if (props.photos) {
+    cls += ' rotate-countdown-photos';
+  }
+  if (props.paused) {
+    cls += ' rotate-countdown-paused';
+  }
 
   return (
-    <div class={cls} aria-hidden="true">
-      {String(secondsLeft) + 's'}
+    <div
+      class={cls}
+      aria-label={props.paused ? 'Auto-rotate paused' : 'Next slide in ' + String(secondsLeft) + ' seconds'}
+    >
+      {props.paused ? (
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <rect x="6" y="4" width="4.2" height="16" rx="1.4" />
+          <rect x="13.8" y="4" width="4.2" height="16" rx="1.4" />
+        </svg>
+      ) : (
+        String(secondsLeft) + 's'
+      )}
     </div>
   );
 }
