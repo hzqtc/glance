@@ -6,8 +6,8 @@ import {
   describePM25,
   describeUV,
   describeWMO,
+  formatConditionsSummary,
   formatDailySummary,
-  formatLowVisibility,
   formatTemp,
   formatWeekOutlook,
   formatWind,
@@ -63,9 +63,7 @@ export function InsightsBand(props: InsightsBandProps) {
     weather.sunshineSeconds,
     props.units
   );
-  var lowVis = weather.isDay
-    ? formatLowVisibility(weather.visibilityM, props.units)
-    : null;
+  var conditionsSummary = formatConditionsSummary(weather, props.units);
   var weekOutlook = formatWeekOutlook(daily, props.units);
 
   return (
@@ -140,7 +138,9 @@ export function InsightsBand(props: InsightsBandProps) {
       <div class="insights-card insights-atmosphere">
         <div class="insights-header">
           <span class="insights-title">Air &amp; Conditions</span>
-          {lowVis ? <span class="insights-sub">{lowVis}</span> : null}
+          {conditionsSummary ? (
+            <span class="insights-sub">{conditionsSummary}</span>
+          ) : null}
         </div>
 
         <div class="atmos-metrics">

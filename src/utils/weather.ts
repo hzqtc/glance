@@ -1,4 +1,4 @@
-import type { DailyForecast, TempUnit, WeatherKind } from '../types';
+import type { CityWeather, DailyForecast, TempUnit, WeatherKind } from '../types';
 import { formatWeekdayFromISO } from './time';
 
 export interface WeatherDescriptor {
@@ -97,10 +97,72 @@ export function formatLowVisibility(
   }
   if (units === 'C') {
     var km = meters / 1000;
-    return 'Visibility ' + (km < 2 ? km.toFixed(1) : String(Math.round(km))) + ' km';
+    return 'Reduced vis ' + (km < 2 ? km.toFixed(1) : String(Math.round(km))) + ' km';
   }
   var mi = meters / 1609.34;
-  return 'Visibility ' + (mi < 2 ? mi.toFixed(1) : String(Math.round(mi))) + ' mi';
+  return 'Reduced vis ' + (mi < 2 ? mi.toFixed(1) : String(Math.round(mi))) + ' mi';
+}
+
+/**
+ * Prioritized single-line contextual cue for the Air & Conditions header.
+ * Surfaces the most notable active condition, or stays quiet when calm/pleasant.
+ */
+export function formatConditionsSummary(
+  weather: CityWeather,
+  units: TempUnit
+): string | null {
+  if (typeof weather.usAqi === 'number' && !isNaN(weather.usAqi)) {
+    if (weather.usAqi >= 151) {
+      return 'Poor air quality';
+    }
+    if (weather.usAqi >= 101) {
+      return 'Sensitive air quality';
+    }
+  }
+
+  if (weather.isDay) {
+    var lowVis = formatLowVisibility(weather.visibilityM, units);
+    if (lowVis) {
+      return lowVis;
+    }
+    if (typeof weather.uvIndex === 'number' && !isNaN(weather.uvIndex)) {
+      if (weather.uvIndex >= 8) {
+        return 'Very high UV';
+      }
+      if (weather.uvIndex >= 6) {
+        return 'High UV · Sunscreen';
+      }
+    }
+  }
+
+  if (weather.windKmh >= 45) {
+    return 'Windy · ' + formatWind(weather.windKmh, units);
+  }
+  if (weather.windKmh >= 30) {
+    return 'Breezy · ' + formatWind(weather.windKmh, units);
+  }
+
+  var tempDisp = convertTemp(weather.tempC, units);
+  var feelsDisp = convertTemp(weather.feelsLikeC, units);
+  var feelsDiff = feelsDisp - tempDisp;
+  var feelsThreshold = units === 'C' ? 3 : 5;
+  if (Math.abs(feelsDiff) >= feelsThreshold) {
+    return (
+      'Feels ' +
+      String(Math.abs(feelsDiff)) +
+      '° ' +
+      (feelsDiff > 0 ? 'warmer' : 'cooler')
+    );
+  }
+
+  if (typeof weather.dewPointC === 'number' && !isNaN(weather.dewPointC) && weather.dewPointC >= 18.5) {
+    return 'Muggy air';
+  }
+  if (typeof weather.humidity === 'number' && weather.humidity > 0 && weather.humidity <= 25) {
+    return 'Dry air';
+  }
+
+  return null;
 }
 
 export interface DailyStat {
