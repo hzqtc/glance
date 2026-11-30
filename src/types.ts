@@ -113,6 +113,7 @@ export interface DailyForecast {
   highC: number;
   lowC: number;
   precipProbMax: number;
+  precipSumMm?: number;
   uvIndexMax: number;
 }
 

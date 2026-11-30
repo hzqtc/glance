@@ -36,6 +36,7 @@ type DailyForecast struct {
 	HighC         float64 `json:"highC"`
 	LowC          float64 `json:"lowC"`
 	PrecipProbMax int     `json:"precipProbMax"`
+	PrecipSumMm   float64 `json:"precipSumMm,omitempty"`
 	UVIndexMax    float64 `json:"uvIndexMax"`
 }
 
@@ -468,6 +469,10 @@ func extractDailyForecast(daily omDaily, startIdx int, limit int) []DailyForecas
 		if i < len(daily.PrecipitationProbabilityMax) {
 			precip = daily.PrecipitationProbabilityMax[i]
 		}
+		var precipSum float64
+		if i < len(daily.PrecipitationSum) {
+			precipSum = daily.PrecipitationSum[i]
+		}
 		var uv float64
 		if i < len(daily.UVIndexMax) {
 			uv = daily.UVIndexMax[i]
@@ -478,6 +483,7 @@ func extractDailyForecast(daily omDaily, startIdx int, limit int) []DailyForecas
 			HighC:         highC,
 			LowC:          lowC,
 			PrecipProbMax: precip,
+			PrecipSumMm:   precipSum,
 			UVIndexMax:    uv,
 		})
 	}

@@ -86,6 +86,25 @@ export function InsightsBand(props: InsightsBandProps) {
               widthPct = 100 - leftPct;
             }
 
+            var precipAmt = '';
+            if (typeof day.precipSumMm === 'number' && day.precipSumMm > 0) {
+              if (props.units === 'F') {
+                var inches = day.precipSumMm / 25.4;
+                if (inches >= 0.05) {
+                  precipAmt = inches.toFixed(1) + '"';
+                }
+              } else if (day.precipSumMm >= 0.5) {
+                precipAmt =
+                  day.precipSumMm >= 10
+                    ? String(Math.round(day.precipSumMm)) + 'mm'
+                    : day.precipSumMm.toFixed(1) + 'mm';
+              }
+            }
+            var precipText =
+              day.precipProbMax >= 20
+                ? String(day.precipProbMax) + '%' + (precipAmt ? ' · ' + precipAmt : '')
+                : precipAmt || '\u00A0';
+
             return (
               <div class="daily-col" key={day.date}>
                 <div class={idx === 0 ? 'daily-day daily-day-today' : 'daily-day'}>
@@ -94,9 +113,7 @@ export function InsightsBand(props: InsightsBandProps) {
                 <div class="daily-icon-wrap">
                   <WeatherIcon kind={desc.kind} isDay={true} size={28} />
                 </div>
-                <div class="daily-precip">
-                  {day.precipProbMax >= 20 ? String(day.precipProbMax) + '%' : '\u00A0'}
-                </div>
+                <div class="daily-precip">{precipText}</div>
                 <div class="daily-bar-track">
                   <div
                     class="daily-bar-fill"
@@ -108,6 +125,7 @@ export function InsightsBand(props: InsightsBandProps) {
                 </div>
                 <div class="daily-temps">
                   <span class="daily-high">{formatTemp(day.highC, props.units)}</span>
+                  <span class="daily-temp-sep" aria-hidden="true">/</span>
                   <span class="daily-low">{formatTemp(day.lowC, props.units)}</span>
                 </div>
               </div>

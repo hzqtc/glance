@@ -380,12 +380,13 @@
 }
 
 .daily-precip {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--precip-color);
   min-height: 16px;
   margin-bottom: 6px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .daily-bar-track {
@@ -415,15 +416,16 @@
   font-variant-numeric: tabular-nums;
 }
 
-.daily-high {
-  font-size: 20px;
+.daily-high,
+.daily-low {
+  font-size: 18px;
   font-weight: 600;
   color: var(--text-primary);
-  margin-right: 6px;
 }
 
-.daily-low {
-  font-size: 16px;
+.daily-temp-sep {
+  margin: 0 3px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--text-muted);
 }
@@ -671,12 +673,9 @@
   margin-bottom: 4px;
 }
 
-.weather-slide-multi .daily-high {
-  font-size: 18px;
-}
-
+.weather-slide-multi .daily-high,
 .weather-slide-multi .daily-low {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .weather-slide-multi .atmos-metrics {
