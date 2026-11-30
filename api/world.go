@@ -44,13 +44,14 @@ type ISSOrbit struct {
 }
 
 type EarthquakeEvent struct {
-	ID      string  `json:"id"`
-	Mag     float64 `json:"mag"`
-	Place   string  `json:"place"`
-	TimeMs  int64   `json:"timeMs"`
-	Lat     float64 `json:"lat"`
-	Lon     float64 `json:"lon"`
-	DepthKm float64 `json:"depthKm"`
+	ID          string  `json:"id"`
+	Mag         float64 `json:"mag"`
+	Place       string  `json:"place"`
+	TimeMs      int64   `json:"timeMs"`
+	Lat         float64 `json:"lat"`
+	Lon         float64 `json:"lon"`
+	DepthKm     float64 `json:"depthKm"`
+	Aftershocks int     `json:"aftershocks,omitempty"`
 }
 
 type AuroraStatus struct {
@@ -591,10 +592,37 @@ func fetchUSGSQuakes() ([]EarthquakeEvent, error) {
 		}
 		return out[i].TimeMs > out[j].TimeMs
 	})
-	if len(out) > 40 {
-		out = out[:40]
+
+	// Cluster nearby aftershocks (within 250 km) into the strongest mainshock
+	// so dense earthquake swarms don't stack overlapping pins on the world map.
+	clustered := make([]EarthquakeEvent, 0, len(out))
+	for _, q := range out {
+		merged := false
+		for i := range clustered {
+			if quakeDistanceKm(clustered[i].Lat, clustered[i].Lon, q.Lat, q.Lon) <= 250 {
+				clustered[i].Aftershocks++
+				merged = true
+				break
+			}
+		}
+		if !merged {
+			clustered = append(clustered, q)
+		}
 	}
-	return out, nil
+
+	if len(clustered) > 40 {
+		clustered = clustered[:40]
+	}
+	return clustered, nil
+}
+
+func quakeDistanceKm(lat1, lon1, lat2, lon2 float64) float64 {
+	const deg2rad = math.Pi / 180
+	dLat := (lat2 - lat1) * deg2rad
+	dLon := (lon2 - lon1) * deg2rad
+	a := math.Sin(dLat/2)*math.Sin(dLat/2) +
+		math.Cos(lat1*deg2rad)*math.Cos(lat2*deg2rad)*math.Sin(dLon/2)*math.Sin(dLon/2)
+	return 6371.0 * 2 * math.Atan2(math.Sqrt(a), math.Sqrt(1-a))
 }
 
 func fetchAuroraCached(forceRefresh bool) *AuroraStatus {

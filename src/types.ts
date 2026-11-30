@@ -322,6 +322,7 @@ export interface EarthquakeEvent {
   lat: number;
   lon: number;
   depthKm: number;
+  aftershocks?: number;
 }
 
 export interface AuroraStatus {

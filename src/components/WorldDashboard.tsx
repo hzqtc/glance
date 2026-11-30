@@ -844,6 +844,12 @@ export function WorldDashboard(props: WorldDashboardProps) {
     if (placeStr.length > 42) {
       placeStr = placeStr.slice(0, 41) + '…';
     }
+    var aftershockSuffix =
+      selectedQuake.aftershocks && selectedQuake.aftershocks > 0
+        ? ' · +' +
+          String(selectedQuake.aftershocks) +
+          (selectedQuake.aftershocks === 1 ? ' aftershock' : ' aftershocks')
+        : '';
     activePopover = {
       x: selQuakePt.x,
       y: selQuakePt.y,
@@ -854,7 +860,8 @@ export function WorldDashboard(props: WorldDashboardProps) {
           ' · Depth ' +
           String(Math.round(selectedQuake.depthKm)) +
           ' km · ' +
-          formatTimeAgo(selectedQuake.timeMs, props.nowMs, true),
+          formatTimeAgo(selectedQuake.timeMs, props.nowMs, true) +
+          aftershockSuffix,
       ],
       stroke: 'rgba(251, 146, 60, 0.62)',
       textColor: '#ffedd5',
