@@ -100,10 +100,11 @@ export function InsightsBand(props: InsightsBandProps) {
                     : day.precipSumMm.toFixed(1) + 'mm';
               }
             }
-            var precipText =
-              day.precipProbMax >= 20
-                ? String(day.precipProbMax) + '%' + (precipAmt ? ' · ' + precipAmt : '')
-                : precipAmt || '\u00A0';
+            var showProb =
+              day.precipProbMax >= 20 || (Boolean(precipAmt) && day.precipProbMax > 0);
+            var precipText = showProb
+              ? String(day.precipProbMax) + '%' + (precipAmt ? ' · ' + precipAmt : '')
+              : precipAmt || '\u00A0';
 
             return (
               <div class="daily-col" key={day.date}>
