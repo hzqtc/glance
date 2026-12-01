@@ -10,7 +10,6 @@ import type {
   TempUnit,
   TimeFormat,
   TropicalStorm,
-  VolcanoEvent,
   WorldResponse,
 } from '../types';
 import {
@@ -63,7 +62,6 @@ interface WorldLayerPrefs {
   quakes: boolean;
   aurora: boolean;
   storms: boolean;
-  volcanoes: boolean;
 }
 
 // Map layer toggles saved per device; any missing or invalid field defaults to visible.
@@ -75,11 +73,10 @@ function readStoredWorldLayers(): WorldLayerPrefs {
     quakes: true,
     aurora: true,
     storms: true,
-    volcanoes: true,
   };
   var parsed = readStorageJSON<Partial<WorldLayerPrefs>>(WORLD_LAYERS_KEY);
   if (parsed && typeof parsed === 'object') {
-    var keys: (keyof WorldLayerPrefs)[] = ['arcs', 'celestial', 'iss', 'quakes', 'aurora', 'storms', 'volcanoes'];
+    var keys: (keyof WorldLayerPrefs)[] = ['arcs', 'celestial', 'iss', 'quakes', 'aurora', 'storms'];
     for (var i = 0; i < keys.length; i++) {
       var val = parsed[keys[i]];
       if (typeof val === 'boolean') prefs[keys[i]] = val;
@@ -197,12 +194,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
   var storms = _stormsState[0];
   var setStorms = _stormsState[1];
 
-  var _volcanoesState = useState<VolcanoEvent[]>(function () {
-    return initialCache && initialCache.volcanoes ? initialCache.volcanoes : [];
-  });
-  var volcanoes = _volcanoesState[0];
-  var setVolcanoes = _volcanoesState[1];
-
   var _loadingState = useState<boolean>(false);
   var isLoading = _loadingState[0];
   var setIsLoading = _loadingState[1];
@@ -231,10 +222,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
   var selectedStormId = _selectedStormState[0];
   var setSelectedStormId = _selectedStormState[1];
 
-  var _selectedVolcanoState = useState<string | null>(null);
-  var selectedVolcanoId = _selectedVolcanoState[0];
-  var setSelectedVolcanoId = _selectedVolcanoState[1];
-
   var _selectedCelestialState = useState<'sun' | 'moon' | null>(null);
   var selectedCelestial = _selectedCelestialState[0];
   var setSelectedCelestial = _selectedCelestialState[1];
@@ -248,7 +235,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
   var showQuakes = layers.quakes;
   var showAurora = layers.aurora;
   var showStorms = layers.storms;
-  var showVolcanoes = layers.volcanoes;
 
   function toggleLayer(key: keyof WorldLayerPrefs) {
     setLayers(function (prev) {
@@ -258,7 +244,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
         else if (key === 'quakes') setSelectedQuakeId(null);
         else if (key === 'aurora') setSelectedAuroraPt(null);
         else if (key === 'storms') setSelectedStormId(null);
-        else if (key === 'volcanoes') setSelectedVolcanoId(null);
         else if (key === 'celestial') setSelectedCelestial(null);
       }
       var next: WorldLayerPrefs = {
@@ -268,7 +253,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
         quakes: prev.quakes,
         aurora: prev.aurora,
         storms: prev.storms,
-        volcanoes: prev.volcanoes,
       };
       next[key] = nextVal;
       writeStoredWorldLayers(next);
@@ -353,18 +337,12 @@ export function WorldDashboard(props: WorldDashboardProps) {
         } else {
           setStorms([]);
         }
-        if (json.volcanoes) {
-          setVolcanoes(json.volcanoes);
-        } else {
-          setVolcanoes([]);
-        }
         if (
           (json.fx && json.fx.length > 0) ||
           json.iss ||
           json.quakes ||
           json.aurora ||
-          json.storms ||
-          json.volcanoes
+          json.storms
         ) {
           writeCachedWorld(json);
         }
@@ -460,7 +438,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
         !selectedQuakeId &&
         !selectedAuroraPt &&
         !selectedStormId &&
-        !selectedVolcanoId &&
         !selectedCelestial
       ) {
         return;
@@ -471,7 +448,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
         setSelectedQuakeId(null);
         setSelectedAuroraPt(null);
         setSelectedStormId(null);
-        setSelectedVolcanoId(null);
         setSelectedCelestial(null);
       }, idleResetSec * 1000);
       return function () {
@@ -484,7 +460,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
       selectedQuakeId,
       selectedAuroraPt,
       selectedStormId,
-      selectedVolcanoId,
       selectedCelestial,
       idleResetSec,
       props.activityTick,
@@ -702,23 +677,12 @@ export function WorldDashboard(props: WorldDashboardProps) {
     }
   }
 
-  var selectedVolcano: VolcanoEvent | null = null;
-  if (selectedVolcanoId && showVolcanoes) {
-    for (var vv = 0; vv < volcanoes.length; vv++) {
-      if (volcanoes[vv].id === selectedVolcanoId) {
-        selectedVolcano = volcanoes[vv];
-        break;
-      }
-    }
-  }
-
   function clearAllSelections() {
     setSelectedCityId(null);
     setSelectedISS(false);
     setSelectedQuakeId(null);
     setSelectedAuroraPt(null);
     setSelectedStormId(null);
-    setSelectedVolcanoId(null);
     setSelectedCelestial(null);
   }
 
@@ -824,47 +788,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
       lines: stormLines,
       stroke: 'rgba(244, 63, 94, 0.65)',
       textColor: '#ffe4e6',
-    };
-  } else if (selectedVolcano) {
-    var selVolcPt = projectLonLat(
-      selectedVolcano.lon,
-      selectedVolcano.lat,
-      MAP_W,
-      MAP_H,
-      mapCenterLon
-    );
-    var volcDateLabel = 'Recent eruption';
-    if (selectedVolcano.date) {
-      var vdParts = selectedVolcano.date.split('-');
-      if (vdParts.length === 3) {
-        var vdY = parseInt(vdParts[0], 10);
-        var vdM = parseInt(vdParts[1], 10);
-        var vdD = parseInt(vdParts[2], 10);
-        if (!isNaN(vdY) && !isNaN(vdM) && !isNaN(vdD)) {
-          var nowD = new Date(props.nowMs);
-          var todayUtc = Date.UTC(nowD.getUTCFullYear(), nowD.getUTCMonth(), nowD.getUTCDate());
-          var evUtc = Date.UTC(vdY, vdM - 1, vdD);
-          var daysAgo = Math.max(0, Math.round((todayUtc - evUtc) / 86400000));
-          volcDateLabel =
-            daysAgo === 0
-              ? 'Erupted today'
-              : daysAgo === 1
-                ? 'Erupted 1 day ago'
-                : 'Erupted ' + String(daysAgo) + ' days ago';
-        }
-      }
-    }
-    activePopover = {
-      x: selVolcPt.x,
-      y: selVolcPt.y,
-      title:
-        selectedVolcano.name +
-        (selectedVolcano.region ? ' · ' + selectedVolcano.region : ''),
-      lines: [
-        formatLatLon(selectedVolcano.lat, selectedVolcano.lon) + ' · ' + volcDateLabel,
-      ],
-      stroke: 'rgba(248, 113, 113, 0.68)',
-      textColor: '#fee2e2',
     };
   } else if (selectedAuroraPt && aurora && showAurora && auroraOval) {
     var auroraStroke =
@@ -1347,38 +1270,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
               </button>
               <button
                 type="button"
-                class={
-                  showVolcanoes
-                    ? 'ctrl-btn ctrl-btn-mode ctrl-btn-world-icon ctrl-btn-selected world-icon-volcanoes'
-                    : 'ctrl-btn ctrl-btn-mode ctrl-btn-world-icon'
-                }
-                onClick={function () {
-                  toggleLayer('volcanoes');
-                }}
-                aria-pressed={showVolcanoes}
-                aria-label="Toggle active volcanoes"
-                title="Active volcanoes"
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="ctrl-svg"
-                  aria-hidden="true"
-                >
-                  <path d="M3 20h18l-5.5-9h-7L3 20z" />
-                  <path d="M12 11V4" />
-                  <path d="M10 11c-1-3.5-3-5-5-4.5" />
-                  <path d="M14 11c1-3.5 3-5 5-4.5" />
-                </svg>
-              </button>
-              <button
-                type="button"
                 class="ctrl-btn ctrl-btn-icon"
                 onClick={props.onRefresh}
                 disabled={props.isRefreshing}
@@ -1809,86 +1700,6 @@ export function WorldDashboard(props: WorldDashboardProps) {
                             {storm.category}
                           </text>
                         </g>
-                      </g>
-                    );
-                  })}
-                </g>
-              ) : null}
-
-              {/* New Volcanic Eruptions (Smithsonian GVP Weekly) */}
-              {showVolcanoes && volcanoes.length > 0 ? (
-                <g class="world-volcanoes-layer">
-                  {volcanoes.map(function (v) {
-                    var vPt = projectLonLat(v.lon, v.lat, MAP_W, MAP_H, mapCenterLon);
-                    var isSelV = selectedVolcanoId === v.id;
-                    return (
-                      <g
-                        key={'volc-' + v.id}
-                        class="world-volcano-pin"
-                        transform={
-                          'translate(' + vPt.x.toFixed(1) + ',' + vPt.y.toFixed(1) + ')'
-                        }
-                        onClick={function () {
-                          clearAllSelections();
-                          setSelectedVolcanoId(isSelV ? null : v.id);
-                        }}
-                      >
-                        <circle cx="0" cy="0" r="14" fill="transparent" />
-                        <circle
-                          cx="0"
-                          cy="0"
-                          r={isSelV ? '10' : '6.2'}
-                          fill={isSelV ? 'rgba(239, 68, 68, 0.28)' : 'rgba(239, 68, 68, 0.16)'}
-                          stroke={isSelV ? '#f87171' : 'none'}
-                          stroke-width="1.2"
-                        />
-                        {/* Compact erupting volcano: dark stratovolcano cone + lava rim + fountain arcs */}
-                        <path
-                          d="M -4.6 3.6 Q -2.1 1.2 -1.3 -1.2 L 1.3 -1.2 Q 2.1 1.2 4.6 3.6 Z"
-                          fill="#475569"
-                          stroke="#091326"
-                          stroke-width="0.85"
-                          stroke-linejoin="round"
-                        />
-                        <path
-                          d="M -1.3 -1.2 L 1.3 -1.2 L 0.9 0.5 L 0 -0.1 L -0.9 0.7 Z"
-                          fill="#ef4444"
-                        />
-                        <path
-                          d="M -0.4 -1.3 Q -2.0 -4.1 -3.3 -3.1"
-                          fill="none"
-                          stroke="#fb923c"
-                          stroke-width="1.05"
-                          stroke-linecap="round"
-                        />
-                        <path
-                          d="M 0.4 -1.3 Q 2.0 -4.1 3.3 -3.1"
-                          fill="none"
-                          stroke="#fb923c"
-                          stroke-width="1.05"
-                          stroke-linecap="round"
-                        />
-                        <path
-                          d="M 0 -1.3 L 0 -4.7"
-                          fill="none"
-                          stroke="#fde047"
-                          stroke-width="1.15"
-                          stroke-linecap="round"
-                        />
-                        <circle cx="0" cy="-1.3" r="1.0" fill="#fef08a" />
-                        {isSelV ? (
-                          <text
-                            x={vPt.x > MAP_W - 105 ? '-10' : '10'}
-                            y="3.5"
-                            text-anchor={vPt.x > MAP_W - 105 ? 'end' : 'start'}
-                            class="world-pin-sub"
-                            fill="#fecaca"
-                            font-size="10"
-                            font-weight="700"
-                          >
-                            {v.name}
-                          </text>
-                        ) : null}
                       </g>
                     );
                   })}

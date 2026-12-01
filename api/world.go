@@ -75,15 +75,6 @@ type TropicalStorm struct {
 	Forecast   []StormTrackPoint `json:"forecast,omitempty"`
 }
 
-type VolcanoEvent struct {
-	ID     string  `json:"id"`
-	Name   string  `json:"name"`
-	Region string  `json:"region,omitempty"`
-	Date   string  `json:"date,omitempty"`
-	Lat    float64 `json:"lat"`
-	Lon    float64 `json:"lon"`
-}
-
 type WorldResponse struct {
 	Version   string            `json:"version"`
 	FetchedAt string            `json:"fetchedAt"`
@@ -92,7 +83,6 @@ type WorldResponse struct {
 	Quakes    []EarthquakeEvent `json:"quakes,omitempty"`
 	Aurora    *AuroraStatus     `json:"aurora,omitempty"`
 	Storms    []TropicalStorm   `json:"storms,omitempty"`
-	Volcanoes []VolcanoEvent    `json:"volcanoes,omitempty"`
 }
 
 type fxCacheEntry struct {
@@ -165,25 +155,21 @@ var (
 	stormsCache      ttlCache[[]TropicalStorm]
 	stormsHTTPClient = &http.Client{Timeout: 8 * time.Second}
 
-	volcanoesCache ttlCache[[]VolcanoEvent]
-
 	stormTitlePrefixes = []string{"tropical cyclone ", "tropical storm ", "typhoon ", "hurricane ", "cyclone "}
 )
 
 const (
-	fxCacheTTL        = 5 * time.Minute
-	issCacheTTL       = 3 * time.Hour
-	quakesCacheTTL    = 10 * time.Minute
-	auroraCacheTTL    = 15 * time.Minute
-	stormsCacheTTL    = 15 * time.Minute
-	volcanoesCacheTTL = 1 * time.Hour
+	fxCacheTTL     = 5 * time.Minute
+	issCacheTTL    = 3 * time.Hour
+	quakesCacheTTL = 10 * time.Minute
+	auroraCacheTTL = 15 * time.Minute
+	stormsCacheTTL = 15 * time.Minute
 
 	whereTheISSTLEURL  = "https://api.wheretheiss.at/v1/satellites/25544/tles"
 	celestrakISSTLEURL = "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE"
 	usgsQuakesURL      = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson"
 	noaaSWPCKpURL      = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
-	eonetStormsURL    = "https://eonet.gsfc.nasa.gov/api/v3/events?category=severeStorms&status=open&limit=20"
-	gdacsVolcanoesURL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=VO&alertlevel=Green;Orange;Red"
+	eonetStormsURL     = "https://eonet.gsfc.nasa.gov/api/v3/events?category=severeStorms&status=open&limit=20"
 )
 
 // WorldHandler serves GET /api/world on Vercel (and locally via cmd/devserver).
@@ -205,15 +191,14 @@ func WorldHandler(w http.ResponseWriter, r *http.Request) {
 	forceRefresh := r.URL.Query().Get("refresh") == "1"
 
 	var (
-		fxQuotes  []FXQuote
-		issOrbit  *ISSOrbit
-		quakes    []EarthquakeEvent
-		aurora    *AuroraStatus
-		storms    []TropicalStorm
-		volcanoes []VolcanoEvent
-		wg        sync.WaitGroup
+		fxQuotes []FXQuote
+		issOrbit *ISSOrbit
+		quakes   []EarthquakeEvent
+		aurora   *AuroraStatus
+		storms   []TropicalStorm
+		wg       sync.WaitGroup
 	)
-	wg.Add(6)
+	wg.Add(5)
 	go func() {
 		defer wg.Done()
 		fxQuotes = fetchFXQuotesCached(cfg.World.FXPairs, forceRefresh)
@@ -234,10 +219,6 @@ func WorldHandler(w http.ResponseWriter, r *http.Request) {
 		defer wg.Done()
 		storms = fetchStormsCached(forceRefresh)
 	}()
-	go func() {
-		defer wg.Done()
-		volcanoes = fetchVolcanoesCached(forceRefresh)
-	}()
 	wg.Wait()
 
 	resp := WorldResponse{
@@ -248,7 +229,6 @@ func WorldHandler(w http.ResponseWriter, r *http.Request) {
 		Quakes:    quakes,
 		Aurora:    aurora,
 		Storms:    storms,
-		Volcanoes: volcanoes,
 	}
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -1010,129 +990,6 @@ func fetchEONETStorms() ([]TropicalStorm, error) {
 	})
 	if len(out) > 15 {
 		out = out[:15]
-	}
-	return out, nil
-}
-
-func fetchVolcanoesCached(forceRefresh bool) []VolcanoEvent {
-	return volcanoesCache.getOrFetch("volcanoes", volcanoesCacheTTL, forceRefresh, fetchGDACSVolcanoes)
-}
-
-type gdacsVolcanoPayload struct {
-	Features []struct {
-		Properties struct {
-			EventID  json.RawMessage `json:"eventid"`
-			Name     string          `json:"name"`
-			Country  string          `json:"country"`
-			FromDate string          `json:"fromdate"`
-			ToDate   string          `json:"todate"`
-		} `json:"properties"`
-		Geometry struct {
-			Type        string    `json:"type"`
-			Coordinates []float64 `json:"coordinates"`
-		} `json:"geometry"`
-	} `json:"features"`
-}
-
-func cleanGDACSVolcanoName(raw string) string {
-	s := strings.TrimSpace(raw)
-	lower := strings.ToLower(s)
-	if strings.HasPrefix(lower, "eruption") {
-		s = strings.TrimSpace(s[len("eruption"):])
-		s = strings.TrimLeft(s, ":-–— ")
-	}
-	return strings.Join(strings.Fields(s), " ")
-}
-
-func parseGDACSDate(raw string) time.Time {
-	s := strings.TrimSpace(raw)
-	if s == "" {
-		return time.Time{}
-	}
-	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04:05", "2006-01-02"} {
-		if t, err := time.Parse(layout, s); err == nil {
-			return t.UTC()
-		}
-	}
-	return time.Time{}
-}
-
-func fetchGDACSVolcanoes() ([]VolcanoEvent, error) {
-	body, err := worldHTTPGet(stormsHTTPClient, gdacsVolcanoesURL, 512*1024, "gdacs volcanoes")
-	if err != nil {
-		return nil, err
-	}
-
-	var payload gdacsVolcanoPayload
-	if err := json.Unmarshal(body, &payload); err != nil {
-		return nil, err
-	}
-
-	cutoff := time.Now().UTC().AddDate(0, 0, -7)
-	type candidate struct {
-		ev VolcanoEvent
-		t  time.Time
-	}
-	bestByName := make(map[string]candidate, 16)
-
-	for _, f := range payload.Features {
-		if len(f.Geometry.Coordinates) < 2 {
-			continue
-		}
-		lon, lat := f.Geometry.Coordinates[0], f.Geometry.Coordinates[1]
-		if math.IsNaN(lat) || math.IsNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180 {
-			continue
-		}
-		name := cleanGDACSVolcanoName(f.Properties.Name)
-		if name == "" {
-			continue
-		}
-		evTime := parseGDACSDate(f.Properties.ToDate)
-		if evTime.IsZero() {
-			evTime = parseGDACSDate(f.Properties.FromDate)
-		}
-		if !evTime.IsZero() && evTime.Before(cutoff) {
-			continue
-		}
-		key := strings.ToLower(name)
-		if prev, ok := bestByName[key]; ok && !evTime.After(prev.t) {
-			continue
-		}
-		dateStr := ""
-		if !evTime.IsZero() {
-			dateStr = evTime.Format("2006-01-02")
-		}
-		slug := strings.ToLower(strings.ReplaceAll(name, " ", "-"))
-		bestByName[key] = candidate{
-			ev: VolcanoEvent{
-				ID:     "gdacs-" + slug,
-				Name:   name,
-				Region: strings.TrimSpace(f.Properties.Country),
-				Date:   dateStr,
-				Lat:    math.Round(lat*100) / 100,
-				Lon:    math.Round(lon*100) / 100,
-			},
-			t: evTime,
-		}
-	}
-
-	cands := make([]candidate, 0, len(bestByName))
-	for _, c := range bestByName {
-		cands = append(cands, c)
-	}
-	sort.Slice(cands, func(i, j int) bool {
-		if !cands[i].t.Equal(cands[j].t) {
-			return cands[i].t.After(cands[j].t)
-		}
-		return cands[i].ev.Name < cands[j].ev.Name
-	})
-
-	out := make([]VolcanoEvent, 0, len(cands))
-	for _, c := range cands {
-		out = append(out, c.ev)
-		if len(out) >= 15 {
-			break
-		}
 	}
 	return out, nil
 }
