@@ -142,19 +142,6 @@ export function formatConditionsSummary(
     return 'Breezy · ' + formatWind(weather.windKmh, units);
   }
 
-  var tempDisp = convertTemp(weather.tempC, units);
-  var feelsDisp = convertTemp(weather.feelsLikeC, units);
-  var feelsDiff = feelsDisp - tempDisp;
-  var feelsThreshold = units === 'C' ? 3 : 5;
-  if (Math.abs(feelsDiff) >= feelsThreshold) {
-    return (
-      'Feels ' +
-      String(Math.abs(feelsDiff)) +
-      '° ' +
-      (feelsDiff > 0 ? 'warmer' : 'cooler')
-    );
-  }
-
   if (typeof weather.dewPointC === 'number' && !isNaN(weather.dewPointC) && weather.dewPointC >= 18.5) {
     return 'Muggy air';
   }
