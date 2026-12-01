@@ -837,11 +837,20 @@ export function WorldDashboard(props: WorldDashboardProps) {
     if (selectedVolcano.date) {
       var vdParts = selectedVolcano.date.split('-');
       if (vdParts.length === 3) {
+        var vdY = parseInt(vdParts[0], 10);
         var vdM = parseInt(vdParts[1], 10);
         var vdD = parseInt(vdParts[2], 10);
-        var monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        if (vdM >= 1 && vdM <= 12 && vdD >= 1 && vdD <= 31) {
-          volcDateLabel = 'Erupted ' + monthNames[vdM - 1] + ' ' + String(vdD);
+        if (!isNaN(vdY) && !isNaN(vdM) && !isNaN(vdD)) {
+          var nowD = new Date(props.nowMs);
+          var todayUtc = Date.UTC(nowD.getUTCFullYear(), nowD.getUTCMonth(), nowD.getUTCDate());
+          var evUtc = Date.UTC(vdY, vdM - 1, vdD);
+          var daysAgo = Math.max(0, Math.round((todayUtc - evUtc) / 86400000));
+          volcDateLabel =
+            daysAgo === 0
+              ? 'Erupted today'
+              : daysAgo === 1
+                ? 'Erupted 1 day ago'
+                : 'Erupted ' + String(daysAgo) + ' days ago';
         }
       }
     }

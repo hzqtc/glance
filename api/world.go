@@ -1060,7 +1060,7 @@ func fetchGDACSVolcanoes() ([]VolcanoEvent, error) {
 		return nil, err
 	}
 
-	cutoff := time.Now().UTC().AddDate(0, 0, -90)
+	cutoff := time.Now().UTC().AddDate(0, 0, -7)
 	type candidate struct {
 		ev VolcanoEvent
 		t  time.Time
