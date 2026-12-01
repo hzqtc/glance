@@ -125,9 +125,9 @@ export function InsightsBand(props: InsightsBandProps) {
                   />
                 </div>
                 <div class="daily-temps">
-                  <span class="daily-high">{formatTemp(day.highC, props.units)}</span>
-                  <span class="daily-temp-sep" aria-hidden="true">/</span>
                   <span class="daily-low">{formatTemp(day.lowC, props.units)}</span>
+                  <span class="daily-temp-sep" aria-hidden="true">/</span>
+                  <span class="daily-high">{formatTemp(day.highC, props.units)}</span>
                 </div>
               </div>
             );
