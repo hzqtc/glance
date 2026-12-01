@@ -29,16 +29,12 @@
     "intervalSeconds": 15,
     "manualPauseSeconds": 60,
     "schedule": [
-      { "slide": "photos", "seconds": 60 },
       { "slide": "weather", "seconds": 15 },
-      { "slide": "photos", "seconds": 60 },
       { "slide": "stocks", "seconds": 15 },
-      { "slide": "photos", "seconds": 60 },
       { "slide": "calendar", "seconds": 15 },
-      { "slide": "photos", "seconds": 60 },
       { "slide": "world", "seconds": 15 },
-      { "slide": "photos", "seconds": 60 },
-      { "slide": "news", "seconds": 30 }
+      { "slide": "news", "seconds": 30 },
+      { "slide": "photos", "seconds": 30 }
     ]
   },
   "calendar": {
