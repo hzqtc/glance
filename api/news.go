@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -125,6 +126,7 @@ func NewsHandler(w http.ResponseWriter, r *http.Request) {
 				return fetchNewsFeed(src.URL)
 			})
 			if err != nil {
+				log.Printf("[news] feed %q (%s) failed: %v", src.Name, src.URL, err)
 				feed.Error = err.Error()
 			} else {
 				parsed := v.(parsedNewsFeed)

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"net/http/cookiejar"
@@ -259,6 +260,7 @@ func StocksHandler(w http.ResponseWriter, r *http.Request) {
 	if chartOnly {
 		heroRes, err := fetchYahooChart(heroCfg.Symbol, spec, includeHeroPrePost)
 		if err != nil {
+			log.Printf("[stocks/chart] hero %s (%s) failed: %v", heroCfg.Symbol, normRange, err)
 			auth.WriteJSONError(w, http.StatusBadGateway, fmt.Sprintf("failed to fetch stock chart: %v", err))
 			return
 		}
@@ -339,6 +341,7 @@ func StocksHandler(w http.ResponseWriter, r *http.Request) {
 
 					res, err := fetchYahooChart(item.Symbol, cardSpec, false)
 					if err != nil {
+						log.Printf("[stocks/chart] fallback %s (%s) failed: %v", item.Symbol, normRange, err)
 						quotes[i] = StockQuote{
 							Symbol:      item.Symbol,
 							Label:       item.Label,
@@ -386,6 +389,7 @@ func StocksHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if hero == nil && heroErr != nil {
+			log.Printf("[stocks/chart] hero %s (%s) failed with no spark fallback: %v", heroCfg.Symbol, normRange, heroErr)
 			auth.WriteJSONError(w, http.StatusBadGateway, fmt.Sprintf("failed to fetch stocks: %v", heroErr))
 			return
 		}
@@ -528,9 +532,12 @@ func fetchYahooSparkChunk(symbols []string, spec yahooRangeSpec) map[string]*yfC
 		yahooSparkFallbackURL + "?" + qs,
 	}
 
+	var lastStatus int
+	var lastErr error
 	for _, u := range urls {
 		body, status, err := yahooHTTPGet(stocksHTTPClient, u)
 		if err != nil || status != http.StatusOK {
+			lastStatus, lastErr = status, err
 			continue
 		}
 
@@ -538,7 +545,9 @@ func fetchYahooSparkChunk(symbols []string, spec yahooRangeSpec) map[string]*yfC
 		if len(parsed) > 0 {
 			return parsed
 		}
+		lastStatus = status
 	}
+	log.Printf("[stocks/spark] chunk (%d symbols, range=%s) failed: status=%d err=%v", len(symbols), spec.Range, lastStatus, lastErr)
 	return nil
 }
 
@@ -1201,9 +1210,13 @@ func fetchYahooQuoteMetaCached(symbols []string) map[string]yfQuoteMetaItem {
 	}
 	yfQuoteCacheMu.Unlock()
 
+	var lastStatus int
+	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
 		jar, crumb, err := getYahooSession(attempt > 0)
 		if err != nil {
+			lastErr = err
+			log.Printf("[stocks/quote] yahoo session attempt %d failed: %v", attempt+1, err)
 			continue
 		}
 
@@ -1228,8 +1241,10 @@ func fetchYahooQuoteMetaCached(symbols []string) map[string]yfQuoteMetaItem {
 		for _, u := range urls {
 			body, status, err := yahooHTTPGet(client, u)
 			if err != nil {
+				lastErr = err
 				continue
 			}
+			lastStatus = status
 			if status == http.StatusUnauthorized || status == http.StatusForbidden {
 				needRefresh = true
 				break
@@ -1240,6 +1255,7 @@ func fetchYahooQuoteMetaCached(symbols []string) map[string]yfQuoteMetaItem {
 
 			var env yfQuoteEnvelope
 			if err := json.Unmarshal(body, &env); err != nil {
+				lastErr = err
 				continue
 			}
 			out := make(map[string]yfQuoteMetaItem, len(env.QuoteResponse.Result))
@@ -1265,5 +1281,6 @@ func fetchYahooQuoteMetaCached(symbols []string) map[string]yfQuoteMetaItem {
 			break
 		}
 	}
+	log.Printf("[stocks/quote] quote meta failed (%d symbols): status=%d err=%v", len(symbols), lastStatus, lastErr)
 	return nil
 }

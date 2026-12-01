@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"sort"
@@ -176,6 +177,7 @@ func CalendarHandler(w http.ResponseWriter, r *http.Request) {
 				parsed, extractedName, fetchErr = fetchParsedICSCached(s.URL, loc, forceRefresh)
 			}
 			if fetchErr != nil {
+				log.Printf("[calendar] source %q (%s) fetch failed: %v", s.Name, s.ID, fetchErr)
 				mu.Lock()
 				warnings = append(warnings, fmt.Sprintf("%s: %v", s.Name, fetchErr))
 				mu.Unlock()

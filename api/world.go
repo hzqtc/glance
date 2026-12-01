@@ -300,9 +300,12 @@ func fetchFXQuotesCached(pairs []config.FXPairConfig, forceRefresh bool) []FXQuo
 		fbWg.Add(1)
 		go func(idx int, symbol string) {
 			defer fbWg.Done()
-			if chartRes, err := fetchYahooChart(symbol, spec, false); err == nil {
-				results[idx] = chartRes
+			chartRes, err := fetchYahooChart(symbol, spec, false)
+			if err != nil {
+				log.Printf("[world/fx] chart fallback failed for %s: %v", symbol, err)
+				return
 			}
+			results[idx] = chartRes
 		}(i, p.Symbol)
 	}
 	fbWg.Wait()
@@ -374,9 +377,11 @@ func fetchFXQuotesCached(pairs []config.FXPairConfig, forceRefresh bool) []FXQuo
 		stale := make([]FXQuote, len(fxCache.quotes))
 		copy(stale, fxCache.quotes)
 		fxCacheMu.Unlock()
+		log.Printf("[world/fx] all %d FX pairs unavailable (serving stale cache)", len(pairs))
 		return stale
 	}
 	fxCacheMu.Unlock()
+	log.Printf("[world/fx] all %d FX pairs unavailable (no cache)", len(pairs))
 
 	return out
 }
@@ -404,6 +409,9 @@ func fetchISSOrbitCached(forceRefresh bool) *ISSOrbit {
 	return issCache.getOrFetch("iss", issCacheTTL, forceRefresh, func() (*ISSOrbit, error) {
 		orbit, err := fetchISSFromWhereTheISS()
 		if err != nil || orbit == nil {
+			if err != nil {
+				log.Printf("[world/iss] wheretheiss failed, falling back to celestrak: %v", err)
+			}
 			orbit, err = fetchISSFromCelesTrak()
 		}
 		if err == nil && orbit == nil {

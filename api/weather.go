@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -212,10 +213,14 @@ func fetchAllWeather(cities []config.CityConfig) ([]CityWeather, error) {
 
 		body, err := weatherHTTPGet(openMeteoBaseURL + "?" + params.Encode())
 		if err != nil {
+			log.Printf("[weather/forecast] open-meteo fetch failed: %v", err)
 			weatherErr = err
 			return
 		}
 		locations, weatherErr = decodeOpenMeteoSlice[omLocation](body)
+		if weatherErr != nil {
+			log.Printf("[weather/forecast] open-meteo decode failed: %v", weatherErr)
+		}
 	}()
 
 	// 2. Air Quality + PM2.5 + live UV (best-effort; degrades gracefully if unavailable)
@@ -229,12 +234,15 @@ func fetchAllWeather(cities []config.CityConfig) ([]CityWeather, error) {
 
 		body, err := weatherHTTPGet(openMeteoAirURL + "?" + params.Encode())
 		if err != nil {
+			log.Printf("[weather/air] open-meteo air quality fetch failed: %v", err)
 			return
 		}
 		decoded, err := decodeOpenMeteoSlice[omAirLocation](body)
-		if err == nil {
-			airList = decoded
+		if err != nil {
+			log.Printf("[weather/air] open-meteo air quality decode failed: %v", err)
+			return
 		}
+		airList = decoded
 	}()
 
 	wg.Wait()

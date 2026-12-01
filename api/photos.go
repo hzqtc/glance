@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"os"
@@ -126,6 +127,7 @@ func PhotosHandler(w http.ResponseWriter, r *http.Request) {
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {
+				log.Printf("[photos] album %d fetch failed: %v", i+1, err)
 				warnings = append(warnings, fmt.Sprintf("Album %d: %v", i+1, err))
 				return
 			}
@@ -638,6 +640,7 @@ func fetchPhotoLocation(baseURL string) string {
 
 	loc, err := reverseGeocodeLocation(lat, lon)
 	if err != nil {
+		log.Printf("[photos/geo] reverse geocode failed (%.2f, %.2f): %v", lat, lon, err)
 		return ""
 	}
 	setCachedPhotoLocation(baseURL, loc)
