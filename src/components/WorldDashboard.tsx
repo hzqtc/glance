@@ -556,11 +556,11 @@ export function WorldDashboard(props: WorldDashboardProps) {
         var isHome = i === 0;
         var pt = projectLonLat(c.lon, c.lat, MAP_W, MAP_H, mapCenterLon);
 
-        // Skip pins virtually on top of Home (e.g., a neighbouring city ~1px away)
+        // Skip pins virtually on top of Home (e.g., a same-metro city ~1-5px away)
         if (!isHome && homePt) {
           var dxHome = pt.x - homePt.x;
           var dyHome = pt.y - homePt.y;
-          if (Math.sqrt(dxHome * dxHome + dyHome * dyHome) < 18) {
+          if (Math.sqrt(dxHome * dxHome + dyHome * dyHome) < 6) {
             continue;
           }
         }
