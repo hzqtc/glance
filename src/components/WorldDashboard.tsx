@@ -833,6 +833,18 @@ export function WorldDashboard(props: WorldDashboardProps) {
       MAP_H,
       mapCenterLon
     );
+    var volcDateLabel = 'Recent eruption';
+    if (selectedVolcano.date) {
+      var vdParts = selectedVolcano.date.split('-');
+      if (vdParts.length === 3) {
+        var vdM = parseInt(vdParts[1], 10);
+        var vdD = parseInt(vdParts[2], 10);
+        var monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        if (vdM >= 1 && vdM <= 12 && vdD >= 1 && vdD <= 31) {
+          volcDateLabel = 'Erupted ' + monthNames[vdM - 1] + ' ' + String(vdD);
+        }
+      }
+    }
     activePopover = {
       x: selVolcPt.x,
       y: selVolcPt.y,
@@ -840,7 +852,7 @@ export function WorldDashboard(props: WorldDashboardProps) {
         selectedVolcano.name +
         (selectedVolcano.region ? ' · ' + selectedVolcano.region : ''),
       lines: [
-        formatLatLon(selectedVolcano.lat, selectedVolcano.lon) + ' · Last eruption this week',
+        formatLatLon(selectedVolcano.lat, selectedVolcano.lon) + ' · ' + volcDateLabel,
       ],
       stroke: 'rgba(248, 113, 113, 0.68)',
       textColor: '#fee2e2',

@@ -21,28 +21,41 @@ func TestWorldHandlerFXRates(t *testing.T) {
 	sampleLine2 := "2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.49815350483021"
 	stormsHTTPClient = &http.Client{
 		Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
-			if strings.Contains(r.URL.Host, "volcano.si.edu") {
-				rss := `<?xml version="1.0" encoding="ISO-8859-1"?>
-<rss version="2.0" xmlns:georss="http://www.georss.org/georss">
-  <channel>
-    <item>
-      <title>Nevados de Chillan (Chile) - Report for 12 November-18 November 2026 - New Eruptive Activity</title>
-      <georss:point>-36.8680 -71.3780</georss:point>
-    </item>
-    <item>
-      <title>Kilauea (United States) - Report for 12 November-18 November 2026 - Continuing Eruptive Activity</title>
-      <georss:point>19.4210 -155.2870</georss:point>
-    </item>
-    <item>
-      <title>Bulusan (Philippines) - Report for 12 November-18 November 2026 - New Unrest</title>
-      <georss:point>12.7690 124.0560</georss:point>
-    </item>
-  </channel>
-</rss>`
+			if strings.Contains(r.URL.Host, "gdacs.org") {
+				b, _ := json.Marshal(map[string]any{
+					"features": []map[string]any{
+						{
+							"properties": map[string]any{
+								"eventid":  1000153,
+								"name":     "Eruption  Mayon",
+								"country":  "Philippines",
+								"fromdate": "2026-10-30T18:05:00",
+								"todate":   "2026-10-30T18:05:00",
+							},
+							"geometry": map[string]any{
+								"type":        "Point",
+								"coordinates": []float64{123.685, 13.257},
+							},
+						},
+						{
+							"properties": map[string]any{
+								"eventid":  1000100,
+								"name":     "Eruption  OldVolcano",
+								"country":  "Nowhere",
+								"fromdate": "2025-01-01T00:00:00",
+								"todate":   "2025-01-01T00:00:00",
+							},
+							"geometry": map[string]any{
+								"type":        "Point",
+								"coordinates": []float64{10.0, 10.0},
+							},
+						},
+					},
+				})
 				return &http.Response{
 					StatusCode: http.StatusOK,
-					Header:     http.Header{"Content-Type": []string{"application/xml"}},
-					Body:       io.NopCloser(bytes.NewBufferString(rss)),
+					Header:     http.Header{"Content-Type": []string{"application/json"}},
+					Body:       io.NopCloser(bytes.NewReader(b)),
 				}, nil
 			}
 			b, _ := json.Marshal(map[string]any{
@@ -297,7 +310,7 @@ func TestWorldHandlerFXRates(t *testing.T) {
 	if resp.Storms[1].Name != "Helena" || resp.Storms[1].Category != "Cat 2" || len(resp.Storms[1].Track) != 3 || len(resp.Storms[1].Forecast) != 4 {
 		t.Fatalf("expected storm Helena Cat 2 with track & forecast second, got %+v", resp.Storms[1])
 	}
-	if len(resp.Volcanoes) != 1 || resp.Volcanoes[0].Name != "Nevados de Chillan" || resp.Volcanoes[0].Region != "Chile" {
+	if len(resp.Volcanoes) != 1 || resp.Volcanoes[0].Name != "Mayon" || resp.Volcanoes[0].Region != "Philippines" || resp.Volcanoes[0].Date != "2026-10-30" {
 		t.Fatalf("unexpected volcanoes in response: %+v", resp.Volcanoes)
 	}
 }

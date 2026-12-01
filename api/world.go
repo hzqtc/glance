@@ -1,11 +1,10 @@
 package handler
 
 import (
-	"bytes"
 	"encoding/json"
-	"encoding/xml"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"sort"
@@ -13,7 +12,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf8"
 
 	"glance/auth"
 	"glance/config"
@@ -81,6 +79,7 @@ type VolcanoEvent struct {
 	ID     string  `json:"id"`
 	Name   string  `json:"name"`
 	Region string  `json:"region,omitempty"`
+	Date   string  `json:"date,omitempty"`
 	Lat    float64 `json:"lat"`
 	Lon    float64 `json:"lon"`
 }
@@ -117,7 +116,7 @@ func (c *ttlCache[T]) reset() {
 	c.mu.Unlock()
 }
 
-func (c *ttlCache[T]) getOrFetch(ttl time.Duration, force bool, fetch func() (T, error)) T {
+func (c *ttlCache[T]) getOrFetch(label string, ttl time.Duration, force bool, fetch func() (T, error)) T {
 	if !force {
 		c.mu.Lock()
 		if !c.fetchedAt.IsZero() && time.Since(c.fetchedAt) < ttl {
@@ -141,9 +140,11 @@ func (c *ttlCache[T]) getOrFetch(ttl time.Duration, force bool, fetch func() (T,
 	if !c.fetchedAt.IsZero() {
 		stale := c.val
 		c.mu.Unlock()
+		log.Printf("[world/%s] fetch failed (serving stale cache): %v", label, err)
 		return stale
 	}
 	c.mu.Unlock()
+	log.Printf("[world/%s] fetch failed (no cache): %v", label, err)
 	var zero T
 	return zero
 }
@@ -181,8 +182,8 @@ const (
 	celestrakISSTLEURL = "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE"
 	usgsQuakesURL      = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson"
 	noaaSWPCKpURL      = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
-	eonetStormsURL     = "https://eonet.gsfc.nasa.gov/api/v3/events?category=severeStorms&status=open&limit=20"
-	gvpVolcanoesRSSURL = "https://volcano.si.edu/news/WeeklyVolcanoRSS.xml"
+	eonetStormsURL    = "https://eonet.gsfc.nasa.gov/api/v3/events?category=severeStorms&status=open&limit=20"
+	gdacsVolcanoesURL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=VO&alertlevel=Green;Orange;Red"
 )
 
 // WorldHandler serves GET /api/world on Vercel (and locally via cmd/devserver).
@@ -400,7 +401,7 @@ func worldHTTPGet(client *http.Client, reqURL string, maxBytes int64, label stri
 }
 
 func fetchISSOrbitCached(forceRefresh bool) *ISSOrbit {
-	return issCache.getOrFetch(issCacheTTL, forceRefresh, func() (*ISSOrbit, error) {
+	return issCache.getOrFetch("iss", issCacheTTL, forceRefresh, func() (*ISSOrbit, error) {
 		orbit, err := fetchISSFromWhereTheISS()
 		if err != nil || orbit == nil {
 			orbit, err = fetchISSFromCelesTrak()
@@ -543,7 +544,7 @@ type usgsGeoJSON struct {
 }
 
 func fetchQuakesCached(forceRefresh bool) []EarthquakeEvent {
-	return quakesCache.getOrFetch(quakesCacheTTL, forceRefresh, fetchUSGSQuakes)
+	return quakesCache.getOrFetch("quakes", quakesCacheTTL, forceRefresh, fetchUSGSQuakes)
 }
 
 func fetchUSGSQuakes() ([]EarthquakeEvent, error) {
@@ -626,7 +627,7 @@ func quakeDistanceKm(lat1, lon1, lat2, lon2 float64) float64 {
 }
 
 func fetchAuroraCached(forceRefresh bool) *AuroraStatus {
-	return auroraCache.getOrFetch(auroraCacheTTL, forceRefresh, func() (*AuroraStatus, error) {
+	return auroraCache.getOrFetch("aurora", auroraCacheTTL, forceRefresh, func() (*AuroraStatus, error) {
 		status, err := fetchNOAASWPCKp()
 		if err == nil && status == nil {
 			return nil, fmt.Errorf("empty aurora status")
@@ -741,7 +742,7 @@ func fetchNOAASWPCKp() (*AuroraStatus, error) {
 }
 
 func fetchStormsCached(forceRefresh bool) []TropicalStorm {
-	return stormsCache.getOrFetch(stormsCacheTTL, forceRefresh, fetchEONETStorms)
+	return stormsCache.getOrFetch("storms", stormsCacheTTL, forceRefresh, fetchEONETStorms)
 }
 
 func classifyStormWind(windKmh float64) string {
@@ -1006,88 +1007,124 @@ func fetchEONETStorms() ([]TropicalStorm, error) {
 }
 
 func fetchVolcanoesCached(forceRefresh bool) []VolcanoEvent {
-	return volcanoesCache.getOrFetch(volcanoesCacheTTL, forceRefresh, fetchGVPVolcanoes)
+	return volcanoesCache.getOrFetch("volcanoes", volcanoesCacheTTL, forceRefresh, fetchGDACSVolcanoes)
 }
 
-type gvpRSSFeed struct {
-	Items []struct {
-		Title string `xml:"title"`
-		Point string `xml:"point"`
-	} `xml:"channel>item"`
+type gdacsVolcanoPayload struct {
+	Features []struct {
+		Properties struct {
+			EventID  json.RawMessage `json:"eventid"`
+			Name     string          `json:"name"`
+			Country  string          `json:"country"`
+			FromDate string          `json:"fromdate"`
+			ToDate   string          `json:"todate"`
+		} `json:"properties"`
+		Geometry struct {
+			Type        string    `json:"type"`
+			Coordinates []float64 `json:"coordinates"`
+		} `json:"geometry"`
+	} `json:"features"`
 }
 
-func latin1ToUTF8(b []byte) []byte {
-	if utf8.Valid(b) {
-		return b
+func cleanGDACSVolcanoName(raw string) string {
+	s := strings.TrimSpace(raw)
+	lower := strings.ToLower(s)
+	if strings.HasPrefix(lower, "eruption") {
+		s = strings.TrimSpace(s[len("eruption"):])
+		s = strings.TrimLeft(s, ":-–— ")
 	}
-	var sb strings.Builder
-	sb.Grow(len(b) + 64)
-	for _, c := range b {
-		sb.WriteRune(rune(c))
-	}
-	return []byte(sb.String())
+	return strings.Join(strings.Fields(s), " ")
 }
 
-// parseGVPTitle parses Smithsonian GVP weekly RSS titles such as:
-// "Mayon (Philippines) - Report for 12 November-18 November 2026 - New Eruptive Activity"
-func parseGVPTitle(title string) (name, region string, isNewEruption bool) {
-	t := strings.TrimSpace(title)
-	if !strings.Contains(strings.ToLower(t), "new eruptive activity") {
-		return "", "", false
+func parseGDACSDate(raw string) time.Time {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return time.Time{}
 	}
-	parts := strings.Split(t, " - ")
-	head := strings.TrimSpace(parts[0])
-	if openIdx := strings.LastIndex(head, "("); openIdx > 0 && strings.HasSuffix(head, ")") {
-		name = strings.TrimSpace(head[:openIdx])
-		region = strings.TrimSpace(head[openIdx+1 : len(head)-1])
-	} else {
-		name = head
+	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04:05", "2006-01-02"} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t.UTC()
+		}
 	}
-	return name, region, name != ""
+	return time.Time{}
 }
 
-func fetchGVPVolcanoes() ([]VolcanoEvent, error) {
-	body, err := worldHTTPGet(stormsHTTPClient, gvpVolcanoesRSSURL, 512*1024, "smithsonian gvp")
+func fetchGDACSVolcanoes() ([]VolcanoEvent, error) {
+	body, err := worldHTTPGet(stormsHTTPClient, gdacsVolcanoesURL, 512*1024, "gdacs volcanoes")
 	if err != nil {
 		return nil, err
 	}
 
-	dec := xml.NewDecoder(bytes.NewReader(latin1ToUTF8(body)))
-	dec.CharsetReader = func(charset string, input io.Reader) (io.Reader, error) {
-		return input, nil
-	}
-	var feed gvpRSSFeed
-	if err := dec.Decode(&feed); err != nil {
+	var payload gdacsVolcanoPayload
+	if err := json.Unmarshal(body, &payload); err != nil {
 		return nil, err
 	}
 
-	out := make([]VolcanoEvent, 0, 8)
-	for _, item := range feed.Items {
-		name, region, ok := parseGVPTitle(item.Title)
-		if !ok {
+	cutoff := time.Now().UTC().AddDate(0, 0, -90)
+	type candidate struct {
+		ev VolcanoEvent
+		t  time.Time
+	}
+	bestByName := make(map[string]candidate, 16)
+
+	for _, f := range payload.Features {
+		if len(f.Geometry.Coordinates) < 2 {
 			continue
 		}
-		fields := strings.Fields(strings.TrimSpace(item.Point))
-		if len(fields) < 2 {
+		lon, lat := f.Geometry.Coordinates[0], f.Geometry.Coordinates[1]
+		if math.IsNaN(lat) || math.IsNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180 {
 			continue
 		}
-		lat, err1 := strconv.ParseFloat(fields[0], 64)
-		lon, err2 := strconv.ParseFloat(fields[1], 64)
-		if err1 != nil || err2 != nil || math.IsNaN(lat) || math.IsNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180 {
+		name := cleanGDACSVolcanoName(f.Properties.Name)
+		if name == "" {
 			continue
+		}
+		evTime := parseGDACSDate(f.Properties.ToDate)
+		if evTime.IsZero() {
+			evTime = parseGDACSDate(f.Properties.FromDate)
+		}
+		if !evTime.IsZero() && evTime.Before(cutoff) {
+			continue
+		}
+		key := strings.ToLower(name)
+		if prev, ok := bestByName[key]; ok && !evTime.After(prev.t) {
+			continue
+		}
+		dateStr := ""
+		if !evTime.IsZero() {
+			dateStr = evTime.Format("2006-01-02")
 		}
 		slug := strings.ToLower(strings.ReplaceAll(name, " ", "-"))
-		out = append(out, VolcanoEvent{
-			ID:     "gvp-" + slug,
-			Name:   name,
-			Region: region,
-			Lat:    math.Round(lat*100) / 100,
-			Lon:    math.Round(lon*100) / 100,
-		})
+		bestByName[key] = candidate{
+			ev: VolcanoEvent{
+				ID:     "gdacs-" + slug,
+				Name:   name,
+				Region: strings.TrimSpace(f.Properties.Country),
+				Date:   dateStr,
+				Lat:    math.Round(lat*100) / 100,
+				Lon:    math.Round(lon*100) / 100,
+			},
+			t: evTime,
+		}
 	}
 
-	if len(out) > 12 {
-		out = out[:12]
+	cands := make([]candidate, 0, len(bestByName))
+	for _, c := range bestByName {
+		cands = append(cands, c)
+	}
+	sort.Slice(cands, func(i, j int) bool {
+		if !cands[i].t.Equal(cands[j].t) {
+			return cands[i].t.After(cands[j].t)
+		}
+		return cands[i].ev.Name < cands[j].ev.Name
+	})
+
+	out := make([]VolcanoEvent, 0, len(cands))
+	for _, c := range cands {
+		out = append(out, c.ev)
+		if len(out) >= 15 {
+			break
+		}
 	}
 	return out, nil
 }
