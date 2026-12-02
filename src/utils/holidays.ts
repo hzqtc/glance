@@ -343,7 +343,7 @@ function toActive(def: HolidayThemeDef, isPeak: boolean): ActiveHolidayTheme {
   };
 }
 
-export function getHolidayThemeForDate(
+function getHolidayThemeForDate(
   year: number,
   month: number,
   day: number,

@@ -1366,17 +1366,6 @@ func classifyTripTitle(title string) int {
 	return tripKindNone
 }
 
-func isTripEvent(title string, allDay bool, days int, dur time.Duration) bool {
-	switch classifyTripTitle(title) {
-	case tripKindLodging:
-		return allDay || dur >= 18*time.Hour
-	case tripKindTravel:
-		return (allDay && days >= 2) || (!allDay && dur >= 24*time.Hour)
-	default:
-		return false
-	}
-}
-
 func cleanTripDisplayName(title string) string {
 	trimmed := strings.TrimSpace(title)
 	lower := strings.ToLower(trimmed)

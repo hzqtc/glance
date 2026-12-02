@@ -15,8 +15,8 @@ var EARTH_J2 = 1.08262668e-3;
  */
 export var MAP_CENTER_LON = -122.0363;
 export var MAP_LEFT_LON = -25;
-export var MAP_MAX_LAT = 90;
-export var MAP_MIN_LAT = -90;
+var MAP_MAX_LAT = 90;
+var MAP_MIN_LAT = -90;
 var MAP_LAT_SPAN = MAP_MAX_LAT - MAP_MIN_LAT; // 180
 
 interface GeoPoint {

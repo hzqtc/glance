@@ -50,7 +50,7 @@ export function describeWMO(code: number): WeatherDescriptor {
   return { label: 'Partly Cloudy', kind: 'partly-cloudy' };
 }
 
-export function convertTemp(tempC: number, units: TempUnit): number {
+function convertTemp(tempC: number, units: TempUnit): number {
   if (units === 'C') {
     return Math.round(tempC);
   }
@@ -88,7 +88,7 @@ export function formatTempDeltaYesterday(
 /**
  * Formats visibility only when noticeably reduced by fog/haze (< 8 km / 5 mi).
  */
-export function formatLowVisibility(
+function formatLowVisibility(
   meters: number | undefined,
   units: TempUnit
 ): string | null {

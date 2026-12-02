@@ -12,19 +12,19 @@ export interface NightModeConfig {
   dimOpacity: number;
 }
 
-export interface AmbientConfig {
+interface AmbientConfig {
   enabled: boolean;
   resumeAfterSeconds: number;
 }
 
-export interface RefreshConfig {
+interface RefreshConfig {
   pollMinutes: number;
   dailyReloadHour: number;
 }
 
-export type CarouselSlideName = 'weather' | 'stocks' | 'calendar' | 'photos' | 'world' | 'news';
+type CarouselSlideName = 'weather' | 'stocks' | 'calendar' | 'photos' | 'world' | 'news';
 
-export interface SlidesConfig {
+interface SlidesConfig {
   weather?: boolean;
   stocks?: boolean;
   calendar?: boolean;
@@ -38,7 +38,7 @@ export interface CarouselScheduleStep {
   seconds: number;
 }
 
-export interface CarouselConfig {
+interface CarouselConfig {
   autoRotate: boolean;
   intervalSeconds: number;
   manualPauseSeconds: number;
@@ -51,12 +51,12 @@ export interface HolidayThemeConfig {
   end?: string;
 }
 
-export interface PhotosConfig {
+interface PhotosConfig {
   slideIntervalSeconds: number;
   holidayThemes?: { [id: string]: HolidayThemeConfig };
 }
 
-export interface CalendarConfig {
+interface CalendarConfig {
   tripCountdownDays?: number;
   holidayCountdownDays?: number;
 }
@@ -68,7 +68,7 @@ export interface FXPairConfig {
   label: string;
 }
 
-export interface WorldConfig {
+interface WorldConfig {
   homeCurrency?: string;
   currencies?: string[];
   fxPairs: FXPairConfig[];
@@ -83,19 +83,19 @@ export interface CityConfig {
   timezone: string;
 }
 
-export interface StockSymbolConfig {
+interface StockSymbolConfig {
   symbol: string;
   label: string;
   name: string;
   format: StockFormat;
 }
 
-export interface StocksConfig {
+interface StocksConfig {
   defaultRange: StockRange;
   symbols: StockSymbolConfig[];
 }
 
-export interface DashboardConfig {
+interface DashboardConfig {
   units: TempUnit;
   timeFormat: TimeFormat;
   idleResetSeconds?: number;
@@ -219,7 +219,7 @@ export interface StocksResponse {
   quotes?: StockQuote[];
 }
 
-export interface CalendarMeta {
+interface CalendarMeta {
   id: string;
   name: string;
   color: string;
@@ -333,7 +333,7 @@ export interface AuroraStatus {
   scale: string;
 }
 
-export interface StormTrackPoint {
+interface StormTrackPoint {
   lat: number;
   lon: number;
 }
