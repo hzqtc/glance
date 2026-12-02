@@ -200,6 +200,7 @@
 .collage-tile-third > .photo-meta-overlay,
 .collage-bento-hero > .photo-meta-overlay,
 .collage-bento-cell-last > .photo-meta-overlay {
+  bottom: 10px;
   bottom: max(10px, calc(env(safe-area-inset-bottom) - 4px));
 }
 
