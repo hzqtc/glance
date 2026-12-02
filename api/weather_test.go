@@ -177,7 +177,12 @@ func TestWeatherHandlerEndToEnd(t *testing.T) {
 			}, nil
 		}),
 	}
-	defer func() { weatherHTTPClient = origClient }()
+	defer func() {
+		weatherHTTPClient = origClient
+		weatherCacheMu.Lock()
+		weatherCache = weatherCacheEntry{}
+		weatherCacheMu.Unlock()
+	}()
 
 	req := httptest.NewRequest(http.MethodGet, "/api/weather", nil)
 	rec := httptest.NewRecorder()
@@ -207,5 +212,21 @@ func TestWeatherHandlerEndToEnd(t *testing.T) {
 	}
 	if sv.PM25 == nil || math.Abs(*sv.PM25-6.4) > 0.01 {
 		t.Fatalf("expected sunnyvale PM2.5 6.4, got %+v", sv.PM25)
+	}
+
+	// Verify stale-on-error fallback serves cached weather when upstream fails on refresh
+	weatherHTTPClient = &http.Client{
+		Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: http.StatusServiceUnavailable,
+				Body:       io.NopCloser(bytes.NewBufferString("upstream down")),
+			}, nil
+		}),
+	}
+	req2 := httptest.NewRequest(http.MethodGet, "/api/weather?refresh=1", nil)
+	rec2 := httptest.NewRecorder()
+	WeatherHandler(rec2, req2)
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("expected stale cache 200 on upstream failure, got %d: %s", rec2.Code, rec2.Body.String())
 	}
 }

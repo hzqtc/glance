@@ -20,8 +20,19 @@ import (
 var (
 	openMeteoBaseURL  = "https://api.open-meteo.com/v1/forecast"
 	openMeteoAirURL   = "https://air-quality-api.open-meteo.com/v1/air-quality"
-	weatherHTTPClient = &http.Client{Timeout: 8 * time.Second}
+	weatherHTTPClient = &http.Client{Timeout: 12 * time.Second}
+
+	weatherCacheMu sync.Mutex
+	weatherCache   weatherCacheEntry
 )
+
+const weatherCacheTTL = 5 * time.Minute
+
+type weatherCacheEntry struct {
+	key       string
+	weather   []CityWeather
+	fetchedAt time.Time
+}
 
 type HourlyForecast struct {
 	Time        string  `json:"time"`
@@ -150,7 +161,8 @@ func WeatherHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	weather, err := fetchAllWeather(cfg.Cities)
+	forceRefresh := r.URL.Query().Get("refresh") == "1"
+	weather, err := fetchAllWeatherCached(cfg.Cities, forceRefresh)
 	if err != nil {
 		auth.WriteJSONError(w, http.StatusBadGateway, fmt.Sprintf("failed to fetch weather: %v", err))
 		return
@@ -174,6 +186,53 @@ func WeatherHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = json.NewEncoder(w).Encode(resp)
+}
+
+func weatherCacheKey(cities []config.CityConfig) string {
+	parts := make([]string, len(cities))
+	for i, c := range cities {
+		parts[i] = fmt.Sprintf("%s:%.4f,%.4f", c.ID, c.Lat, c.Lon)
+	}
+	return strings.Join(parts, "|")
+}
+
+func fetchAllWeatherCached(cities []config.CityConfig, forceRefresh bool) ([]CityWeather, error) {
+	key := weatherCacheKey(cities)
+	if !forceRefresh {
+		weatherCacheMu.Lock()
+		if weatherCache.key == key && len(weatherCache.weather) == len(cities) && time.Since(weatherCache.fetchedAt) < weatherCacheTTL {
+			out := make([]CityWeather, len(weatherCache.weather))
+			copy(out, weatherCache.weather)
+			weatherCacheMu.Unlock()
+			return out, nil
+		}
+		weatherCacheMu.Unlock()
+	}
+
+	fresh, err := fetchAllWeather(cities)
+	if err == nil {
+		weatherCacheMu.Lock()
+		cachedCopy := make([]CityWeather, len(fresh))
+		copy(cachedCopy, fresh)
+		weatherCache = weatherCacheEntry{
+			key:       key,
+			weather:   cachedCopy,
+			fetchedAt: time.Now(),
+		}
+		weatherCacheMu.Unlock()
+		return fresh, nil
+	}
+
+	weatherCacheMu.Lock()
+	if weatherCache.key == key && len(weatherCache.weather) == len(cities) {
+		stale := make([]CityWeather, len(weatherCache.weather))
+		copy(stale, weatherCache.weather)
+		weatherCacheMu.Unlock()
+		log.Printf("[weather] serving stale cache after upstream error: %v", err)
+		return stale, nil
+	}
+	weatherCacheMu.Unlock()
+	return nil, err
 }
 
 func fetchAllWeather(cities []config.CityConfig) ([]CityWeather, error) {
