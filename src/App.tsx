@@ -529,8 +529,13 @@ function DashboardShell(props: DashboardShellProps) {
 
   useEffect(function () {
     function handleResize() {
-      setViewportHeight(Math.round(window.innerHeight));
+      var h =
+        rootRef.current && rootRef.current.clientHeight > 0
+          ? rootRef.current.clientHeight
+          : window.innerHeight;
+      setViewportHeight(Math.round(h));
     }
+    handleResize();
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
     return function () {
