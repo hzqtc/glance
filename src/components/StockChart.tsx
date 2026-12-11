@@ -460,6 +460,13 @@ export function StockChart(props: StockChartProps) {
     }
   }
 
+  var showPreMarketZone = hasPreMarket && regStartPct > 4 && regStartPct < 96;
+  var showAfterHoursZone = hasAfterHours && regEndPct > 5 && regEndPct < 98;
+  var baseLabelMinPct = showPreMarketZone ? 20 : 8;
+  var baseLabelTopPct = basePct;
+  if (baseLabelTopPct < baseLabelMinPct) baseLabelTopPct = baseLabelMinPct;
+  if (baseLabelTopPct > 92) baseLabelTopPct = 92;
+
   return (
     <div class={props.isLoading ? 'stock-chart-wrap stock-chart-loading' : 'stock-chart-wrap'}>
       <div
@@ -473,7 +480,7 @@ export function StockChart(props: StockChartProps) {
         onTouchCancel={handleTouchEnd}
       >
         {/* Subtle shaded Pre-Market zone on 1D during pre-market and early morning session */}
-        {hasPreMarket && regStartPct > 4 && regStartPct < 96 ? (
+        {showPreMarketZone ? (
           <div
             class="stock-pm-zone"
             style={{ width: regStartPct.toFixed(2) + '%' }}
@@ -484,7 +491,7 @@ export function StockChart(props: StockChartProps) {
         ) : null}
 
         {/* Subtle shaded After Hours zone on 1D when post-market prints exist */}
-        {hasAfterHours && regEndPct > 5 && regEndPct < 98 ? (
+        {showAfterHoursZone ? (
           <div
             class="stock-ah-zone"
             style={{ left: regEndPct.toFixed(2) + '%' }}
@@ -651,10 +658,10 @@ export function StockChart(props: StockChartProps) {
         ) : null}
 
         {/* Dashed baseline reference label */}
-        {hasBaseline && basePct > 14 && basePct < 86 ? (
+        {hasBaseline && baseY >= 0 && baseY <= vbH ? (
           <span
             class="stock-y-label stock-y-base"
-            style={{ top: basePct.toFixed(1) + '%' }}
+            style={{ top: baseLabelTopPct.toFixed(1) + '%' }}
           >
             {props.range === '1d' ? 'Prev ' : 'Open '}
             {formatStockValue(props.baseline, props.format)}
